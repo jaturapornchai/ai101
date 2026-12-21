@@ -4,10 +4,10 @@ param(
     [ValidateSet("nvfp4","int8","k8v4","fp16")]
     [string]$Kv = "nvfp4",
     [ValidateSet("ram","direct")]
-    [string]$PleIo = "ram",
+    [string]$PleIo = "direct",  # วัด 2026-12-22: เร็วเท่า ram แต่ใช้ RAM เครื่องน้อยกว่าราว 14 GB (กัน Basalt หยุดคำขอเพราะ RAM critical)
     [int]$Spec = 8,
     [string]$Vision = "dynamic",
-    [int]$MaxRunning = 2,  # ต้องเท่ากับ QUEUE_MAX_ACTIVE ใน web\server.py
+    [int]$MaxRunning = 4,  # ต้องเท่ากับ QUEUE_MAX_ACTIVE ใน web\server.py
     [bool]$FitMaxTokens = $true  # ให้ Basalt ลด max_tokens ให้พอดีกับ context ที่เหลือ แทนการตอบ 400 (เว็บส่งเพดาน 32768)
 )
 

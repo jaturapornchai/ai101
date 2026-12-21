@@ -180,6 +180,7 @@
   .preset-tag.biz { color: #0284c7; background: rgba(2,132,199,.12); }
   .preset-tag.html { color: #9333ea; background: rgba(147,51,234,.12); }
   .preset-tag.thai { color: #059669; background: rgba(5,150,105,.12); }
+  .preset-tag.thaihard { color: #b91c1c; background: rgba(185,28,28,.12); }
   .credit-link { color: var(--accent-2); font-weight: 600; text-decoration: none; }
   .credit-link:hover { text-decoration: underline; }
   /* ผลตรวจอักษรต่างภาษาหลังตอบโจทย์หมวดภาษาไทย */
@@ -371,6 +372,23 @@
     overflow-y: auto; padding: 16px 18px;
     display: flex; flex-direction: column; gap: 14px;
   }
+  /* ผู้ใช้เลื่อนขึ้นไปอ่าน/เล่น HTML ระหว่างโมเดลตอบ -> หยุดเลื่อนตาม แล้วโชว์ปุ่มนี้ให้กดกลับลงล่าง */
+  .jump-latest {
+    position: absolute; left: 50%; transform: translateX(-50%); z-index: 20;
+    display: none; align-items: center; gap: 6px; height: 34px; padding: 0 16px;
+    border-radius: 999px; border: 1px solid var(--accent); background: var(--panel); color: var(--accent);
+    font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.18);
+  }
+  .jump-latest.show { display: inline-flex; }
+  .preview-err {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px;
+    background: #3b0d0d; color: #fecaca; border-top: 1px solid #7f1d1d; font-size: 13px;
+  }
+  .preview-err .err-text { flex: 1; min-width: 200px; font-family: var(--mono); font-size: 12px; word-break: break-word; }
+  .preview-err button {
+    height: 30px; padding: 0 14px; border-radius: 999px; border: 1px solid #fca5a5; background: #fecaca; color: #450a0a;
+    font: inherit; font-weight: 700; cursor: pointer;
+  }
   .pill-local {
     border-color: var(--accent-2);
     color: var(--accent-2);
@@ -549,6 +567,18 @@
   }
   .msg.assistant .bubble { background: var(--panel); width: 100%; }
 
+  .tool-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; line-height: 1.4; }
+  .tool-toggle input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); flex: none; }
+  .tool-steps { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .tool-step {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; line-height: 1.5;
+    padding: 5px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--reason-bg);
+  }
+  .tool-step .tool-name { font-weight: 600; color: var(--accent); }
+  .tool-step .tool-arg { color: var(--text); overflow-wrap: anywhere; }
+  .tool-step .tool-status { margin-left: auto; color: var(--reason-text); }
+  .tool-step.ok .tool-status { color: var(--accent-2); }
+  .tool-step.fail .tool-status { color: var(--warn); }
   details.reasoning {
     margin-bottom: 10px; background: var(--reason-bg);
     border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
@@ -624,7 +654,7 @@
     font-variant-ligatures: none;
   }
   .html-preview {
-    width: 100%; min-height: 360px; height: 460px; border: none;
+    width: 100%; min-height: 360px; height: var(--fit-h, min(72vh, 680px)); border: none;
     background: #ffffff; display: block; resize: vertical;
   }
 
@@ -919,6 +949,7 @@
           <button type="button" class="cat-tab" data-cat="tech">โค้ด/ระบบ</button>
           <button type="button" class="cat-tab" data-cat="html">HTML/แอป</button>
           <button type="button" class="cat-tab" data-cat="thai">ภาษาไทย</button>
+          <button type="button" class="cat-tab" data-cat="thaihard">ไทยยาก</button>
         </div>
         <div class="preset-scroll">
           <div class="preset-list" id="preset-list">
@@ -928,6 +959,31 @@
             <button class="preset-btn" data-preset="thai_letter" data-cat="thai"><span>หนังสือเชิญประชุมผู้ถือหุ้น</span><span class="preset-tag thai">ภาษาทางการ</span></button>
             <button class="preset-btn" data-preset="thai_poem" data-cat="thai"><span>แต่งกลอนแปด ฤดูฝน</span><span class="preset-tag thai">กลอน</span></button>
             <button class="preset-btn" data-preset="thai_china" data-cat="thai"><span>ปรัชญาขงจื๊อ เต๋า และตรุษจีน</span><span class="preset-tag thai">หัวข้อจีน</span></button>
+            <button class="preset-btn" data-preset="thai_exam" data-cat="thai"><span>ข้อสอบไทยแนว O-NET 5 ข้อ</span><span class="preset-tag thai">ThaiExam</span></button>
+            <button class="preset-btn" data-preset="thai_ifeval" data-cat="thai"><span>ทำตามข้อกำหนด 6 ข้อเป๊ะๆ</span><span class="preset-tag thai">IFEval-TH</span></button>
+            <button class="preset-btn" data-preset="thai_reading" data-cat="thai"><span>อ่านจับใจความ ห้ามตอบเกินบทความ</span><span class="preset-tag thai">อ่านเข้าใจ</span></button>
+            <button class="preset-btn" data-preset="thai_sentiment" data-cat="thai"><span>จับอารมณ์โพสต์โซเชียล ภาษาวัยรุ่น</span><span class="preset-tag thai">Sentiment</span></button>
+            <button class="preset-btn" data-preset="thai_translate" data-cat="thai"><span>แปลไทย-อังกฤษ + สำนวนไทย</span><span class="preset-tag thai">แปลภาษา</span></button>
+            <button class="preset-btn" data-preset="thai_summary" data-cat="thai"><span>สรุปข่าว + พาดหัว</span><span class="preset-tag thai">สรุปความ</span></button>
+            <button class="preset-btn" data-preset="thai_nli" data-cat="thai"><span>อนุมานภาษา: สอดคล้อง/ขัดแย้ง</span><span class="preset-tag thai">XNLI/XCOPA</span></button>
+            <button class="preset-btn" data-preset="thai_culture" data-cat="thai"><span>มารยาทไทย งานศพ การไหว้</span><span class="preset-tag thai">วัฒนธรรม</span></button>
+            <button class="preset-btn" data-preset="thai_math" data-cat="thai"><span>โจทย์คณิตภาษาไทย กำไรร้านส้มตำ</span><span class="preset-tag thai">คณิตไทย</span></button>
+            <button class="preset-btn" data-preset="thai_codeswitch" data-cat="thai"><span>เกลาภาษาไทยปนอังกฤษให้ไทยล้วน</span><span class="preset-tag thai">ไทยล้วน</span></button>
+            <button class="preset-btn" data-preset="thai_dialect" data-cat="thai"><span>ภาษาถิ่น อีสาน เหนือ ใต้</span><span class="preset-tag thai">ภาษาถิ่น</span></button>
+            <button class="preset-btn" data-preset="thai_h_spell" data-cat="thaihard"><span>จับคำสะกดผิด 10 คำ</span><span class="preset-tag thaihard">สะกดคำ</span></button>
+            <button class="preset-btn" data-preset="thai_h_tone" data-cat="thaihard"><span>ผันวรรณยุกต์ ไตรยางศ์</span><span class="preset-tag thaihard">หลักภาษา</span></button>
+            <button class="preset-btn" data-preset="thai_h_proverb" data-cat="thaihard"><span>จับคู่สำนวนกับเหตุการณ์</span><span class="preset-tag thaihard">สำนวนไทย</span></button>
+            <button class="preset-btn" data-preset="thai_h_fake" data-cat="thaihard"><span>กับดักสำนวนปลอม</span><span class="preset-tag thaihard">กันมั่ว</span></button>
+            <button class="preset-btn" data-preset="thai_h_riddle" data-cat="thaihard"><span>ปริศนาคำทาย อะไรเอ่ย</span><span class="preset-tag thaihard">ปริศนา</span></button>
+            <button class="preset-btn" data-preset="thai_h_ambig" data-cat="thaihard"><span>ประโยคกำกวม ตัดคำ 2 ความหมาย</span><span class="preset-tag thaihard">กำกวม</span></button>
+            <button class="preset-btn" data-preset="thai_h_royal" data-cat="thaihard"><span>แปลงข่าวเป็นราชาศัพท์</span><span class="preset-tag thaihard">ราชาศัพท์</span></button>
+            <button class="preset-btn" data-preset="thai_h_poetry" data-cat="thaihard"><span>แต่งกาพย์ยานี 11 นับพยางค์</span><span class="preset-tag thaihard">ฉันทลักษณ์</span></button>
+            <button class="preset-btn" data-preset="thai_h_register" data-cat="thaihard"><span>ข้อความเดียว 4 ระดับภาษา</span><span class="preset-tag thaihard">ระดับภาษา</span></button>
+            <button class="preset-btn" data-preset="thai_h_contract" data-cat="thaihard"><span>หาจุดขัดแย้งในสัญญาเช่า</span><span class="preset-tag thaihard">อ่านเชิงลึก</span></button>
+            <button class="preset-btn" data-preset="thai_h_logic" data-cat="thaihard"><span>ปริศนาอาชีพ 4 คน</span><span class="preset-tag thaihard">ตรรกะ</span></button>
+            <button class="preset-btn" data-preset="thai_h_age" data-cat="thaihard"><span>โจทย์อายุพ่อลูก</span><span class="preset-tag thaihard">คณิตไทย</span></button>
+            <button class="preset-btn" data-preset="thai_h_interest" data-cat="thaihard"><span>ดอกเบี้ยทบต้น หักภาษี 3 ปี</span><span class="preset-tag thaihard">การเงิน</span></button>
+            <button class="preset-btn" data-preset="thai_h_invoice" data-cat="thaihard"><span>ใบแจ้งหนี้ VAT + หัก ณ ที่จ่าย</span><span class="preset-tag thaihard">บัญชี</span></button>
             <button class="preset-btn" data-preset="logic" data-cat="hard"><span>ปริศนาตรรกะ 5 เงื่อนไข</span><span class="preset-tag hard">ตรรกะ</span></button>
             <button class="preset-btn" data-preset="bayes" data-cat="hard"><span>โจทย์คณิตฯ Bayes + EV</span><span class="preset-tag hard">คณิตฯ</span></button>
             <button class="preset-btn" data-preset="sec_audit" data-cat="hard"><span>จับผิดโค้ด Race + SQLi + Float</span><span class="preset-tag hard">Security</span></button>
@@ -968,29 +1024,33 @@
         <div class="field">
           <label for="reasoning">ระดับการคิด (Reasoning)</label>
           <select id="reasoning">
-            <option value="low" selected>low (เร็วสุด / แนะนำ)</option>
+            <option value="low">low (เร็วสุด)</option>
             <option value="none">none (ปิดการคิด / ตอบทันที)</option>
             <option value="high">high (คิดละเอียด)</option>
-            <option value="xhigh">xhigh (คิดสูงสุด)</option>
+            <option value="xhigh" selected>xhigh (คิดสูงสุด)</option>
           </select>
         </div>
         <div class="field">
-          <label for="temp">Temperature <strong id="temp-val">0.20</strong></label>
-          <input id="temp" type="range" min="0" max="1.5" step="0.05" value="0.2" />
+          <label for="temp">Temperature <strong id="temp-val">0.80</strong></label>
+          <input id="temp" type="range" min="0" max="1.5" step="0.05" value="0.8" />
         </div>
         <div class="field">
           <label for="max-tokens">Max Tokens</label>
           <input id="max-tokens" type="number" min="64" max="32768" step="64" value="32768" />
         </div>
         <div class="field">
+          <label class="tool-toggle" for="tools-toggle"><input id="tools-toggle" type="checkbox" checked /> <span>ให้โมเดลใช้เครื่องมือ: ค้นเว็บ · อ่านหน้าเว็บ · วันเวลา · คำนวณ</span></label>
+        </div>
+        <div class="field">
           <label for="system-prompt">System Prompt</label>
-          <textarea id="system-prompt" class="sys">คุณคือโมเดล Qwen4-35B-A3B TH (รุ่นปรับแก้ภาษาไทยโดย อ.ชาญวิทย์ · Centillex) ที่รันแบบ Local AI 100% บนเครื่อง PC ผ่าน Basalt ไม่ได้รันบน Cloud ภายนอก เชี่ยวชาญการพัฒนา ERP (TypeScript, Node.js, PostgreSQL), บัญชีภาษีไทย, วิเคราะห์รูปภาพ/เอกสาร และการแก้ปัญหาซับซ้อน ตอบเป็นภาษาไทยหรืออังกฤษเท่านั้น ห้ามปนอักษรจีนโดยเด็ดขาด จัดรูปแบบ Markdown (หัวข้อ/ตาราง/โค้ด) สวยงาม หรือส่งบล็อก ```html เมื่อผู้ใช้ขอหน้าเว็บ/แดชบอร์ด</textarea>
+          <textarea id="system-prompt" class="sys">คุณคือโมเดล Qwen4-35B-A3B TH (รุ่นปรับแก้ภาษาไทยโดย อ.ชาญวิทย์ · Centillex) ที่รันแบบ Local AI 100% บนเครื่อง PC ผ่าน Basalt ไม่ได้รันบน Cloud ภายนอก เชี่ยวชาญการพัฒนา ERP (TypeScript, Node.js, PostgreSQL), บัญชีภาษีไทย, วิเคราะห์รูปภาพ/เอกสาร และการแก้ปัญหาซับซ้อน ตอบเป็นภาษาไทยหรืออังกฤษเท่านั้น ห้ามปนอักษรจีนโดยเด็ดขาด จัดรูปแบบ Markdown (หัวข้อ/ตาราง/โค้ด) สวยงาม หรือส่งบล็อก ```html เมื่อผู้ใช้ขอหน้าเว็บ/แดชบอร์ด ห้ามเดาหรือแต่งเติมข้อมูล ถ้าไม่มั่นใจให้ค้นข้อมูลเพิ่มก่อนตอบ ถ้ายังยืนยันไม่ได้ให้บอกตรงๆ ว่าไม่แน่ใจ เมื่อแก้ไข HTML/เกมเดิม ให้ส่งโค้ดเต็มทั้งไฟล์ ประกาศตัวแปรและฟังก์ชันก่อนใช้งานเสมอ และคงการทำงานเดิม (ปุ่มเริ่ม/การควบคุม) ให้ใช้งานได้ครบ</textarea>
         </div>
         <button class="btn-secondary" id="clear-btn" type="button">ล้างแชททั้งหมด</button>
       </div>
     </aside>
 
     <section class="chat-pane" id="drop-zone">
+      <button type="button" class="jump-latest" id="jump-latest">↓ ไปข้อความล่าสุด</button>
       <div id="messages">
         <div class="empty" id="empty-state">
           <h2>พร้อมทดสอบ Basalt <span data-live="engine_version">--</span> + Qwen4-35B-A3B TH</h2>
@@ -1108,7 +1168,7 @@
           <div class="kpi-box"><div class="k">ความเร็วเฉลี่ย</div><div class="v green" id="st-avg-tps">--</div></div>
           <div class="kpi-box"><div class="k">ความเร็วสูงสุด</div><div class="v green" id="st-peak-tps">--</div></div>
           <div class="kpi-box"><div class="k">TTFT เฉลี่ย</div><div class="v" id="st-avg-ttft">--</div></div>
-          <div class="kpi-box"><div class="k">Cache Hit เฉลี่ย</div><div class="v amber" id="st-avg-hit">--</div></div>
+          <div class="kpi-box" title="สัดส่วน Expert (MoE) ที่อยู่ใน VRAM แล้วตอนคำนวณ ส่วนที่เหลือคำนวณบน CPU — ค่าจาก hit_rate ของ Basalt"><div class="k">Expert อยู่ใน VRAM เฉลี่ย</div><div class="v amber" id="st-avg-hit">--</div></div>
           <div class="kpi-box" style="grid-column: span 2;"><div class="k">DFlash-2 Accept เฉลี่ย</div><div class="v" id="st-avg-draft">--</div></div>
         </div>
       </div>
@@ -1125,7 +1185,7 @@
         <div class="card" style="padding:6px 8px;">
           <table class="req-table">
             <thead>
-              <tr><th>#</th><th>tok/s</th><th>TTFT</th><th>โทเคน</th><th>Cache</th><th>DFlash-2</th></tr>
+              <tr><th>#</th><th>tok/s</th><th>TTFT</th><th>โทเคน</th><th title="สัดส่วน Expert ที่อยู่ใน VRAM">Expert VRAM</th><th>DFlash-2</th></tr>
             </thead>
             <tbody id="req-tbody">
               <tr><td colspan="6" class="muted-note">ยังไม่มีคำสั่ง</td></tr>
@@ -1286,6 +1346,31 @@ console.log(data.choices[0].message.content);</pre>
     thai_letter: "ร่างหนังสือเชิญประชุมสามัญผู้ถือหุ้นประจำปีของบริษัทจำกัดแบบเป็นทางการ มีวาระการประชุม 4 วาระ ใช้ภาษาราชการ",
     thai_poem: "แต่งกลอนแปด 3 บท เรื่องฤดูฝนในชนบทไทย แล้วอธิบายสัมผัสนอกและสัมผัสในของบทแรกสั้นๆ",
     thai_china: "เปรียบเทียบปรัชญาขงจื๊อกับลัทธิเต๋า ยกคำสอนสำคัญของแต่ละสำนัก 3 ข้อ แล้วเล่าประวัติเทศกาลตรุษจีนสั้นๆ",
+    thai_exam: "ทำข้อสอบภาษาไทยแนว O-NET/TGAT 5 ข้อนี้ ตอบทีละข้อพร้อมเหตุผลสั้นๆ แล้วสรุปคำตอบทั้งหมดเป็นตาราง (ข้อ | คำตอบ)\n1) คำใดสะกดถูกต้อง  ก. อนุญาติ  ข. อนุญาต  ค. อนุญาตต์  ง. อนุยาต\n2) ราชาศัพท์ของคำว่า \"กิน\" ที่ใช้กับพระมหากษัตริย์คือข้อใด  ก. รับประทาน  ข. ฉัน  ค. เสวย  ง. ทาน\n3) สำนวน \"น้ำขึ้นให้รีบตัก\" มีความหมายตรงกับข้อใด  ก. ทำงานให้เสร็จเร็ว  ข. มีโอกาสแล้วให้รีบทำ  ค. ให้ประหยัดน้ำ  ง. อย่าโลภมาก\n4) ข้อใดใช้ลักษณนามถูกต้อง  ก. พระสงฆ์ 2 คน  ข. ปากกา 3 ด้าม  ค. ช้างบ้าน 2 ตัว  ง. แหวน 1 อัน\n5) \"เขาวิ่งเร็วมาก\" คำว่า \"เร็ว\" เป็นคำชนิดใด  ก. คำนาม  ข. คำกริยา  ค. คำวิเศษณ์  ง. คำบุพบท",
+    thai_ifeval: "เขียนคำแนะนำการประหยัดค่าไฟในบ้าน โดยต้องทำตามข้อกำหนดทุกข้อ:\n(1) มี 4 ข้อพอดี เป็นรายการลำดับเลข 1-4\n(2) แต่ละข้อยาวไม่เกิน 25 คำ\n(3) ห้ามใช้คำว่า \"ควร\" เลย\n(4) ทุกข้อต้องมีตัวเลขอย่างน้อย 1 ตัว\n(5) ห้ามมีคำภาษาอังกฤษหรือตัวอักษรอังกฤษ\n(6) บรรทัดสุดท้ายต้องเป็นประโยค \"ประหยัดวันนี้ สบายกระเป๋าพรุ่งนี้\" ตรงตัวทุกตัวอักษร\nจากนั้นเว้นบรรทัด แล้วตรวจทานเองว่าทำครบทั้ง 6 ข้อหรือไม่ เป็นตาราง (ข้อกำหนด | ผ่าน/ไม่ผ่าน)",
+    thai_reading: "อ่านบทความแล้วตอบคำถาม โดยใช้ข้อมูลจากบทความเท่านั้น ถ้าบทความไม่ได้บอก ให้ตอบว่า \"ไม่มีข้อมูลในบทความ\" ห้ามเดา\n\nบทความ: สหกรณ์ออมทรัพย์บ้านหนองบัวก่อตั้งเมื่อ พ.ศ. 2541 โดยชาวบ้าน 35 คน รวมเงินกันคนละ 100 บาทเพื่อให้สมาชิกกู้ยืมดอกเบี้ยต่ำแทนการกู้เงินนอกระบบ ปัจจุบันมีสมาชิก 412 คน และมีเงินทุนหมุนเวียนประมาณ 6.8 ล้านบาท ปีที่ผ่านมาสหกรณ์จ่ายเงินปันผลร้อยละ 4.5 และเริ่มให้สมาชิกฝากเงินผ่านแอปพลิเคชันบนมือถือ ทำให้สมาชิกรุ่นใหม่เข้าร่วมมากขึ้น\n\nคำถาม:\n1) ตอนก่อตั้งมีสมาชิกกี่คน และเงินทุนเริ่มต้นรวมกี่บาท\n2) จำนวนสมาชิกเพิ่มขึ้นจากตอนก่อตั้งกี่คน\n3) ประธานสหกรณ์ชื่ออะไร\n4) ปีที่ผ่านมาจ่ายเงินปันผลร้อยละเท่าไร\n5) สหกรณ์ตั้งขึ้นเพื่อแก้ปัญหาอะไร",
+    thai_sentiment: "จำแนกอารมณ์ของข้อความโซเชียลมีเดีย 6 ข้อความนี้ เป็น บวก / ลบ / เป็นกลาง / ผสม พร้อมเหตุผลสั้นๆ และบอกว่าคำสแลงไหนบอกอารมณ์ ทำเป็นตาราง\n1) ร้านนี้คือดีย์ กาแฟหอมมากกก มาอีกแน่นอน\n2) รอคิวชั่วโมงนึง ได้อาหารเย็นชืด เสียความรู้สึกสุดๆ\n3) พรุ่งนี้ร้านเปิด 10 โมงนะคะ\n4) ของดีแต่แพงไปหน่อย ก็คุ้มอยู่มั้ง\n5) ส่งช้าอีกแล้ว ครั้งที่สามแล้วนะ 555 ขำไม่ออก\n6) ปังมากแม่ ตัวมารดา สวยเกิ๊นนน",
+    thai_translate: "ทำ 2 ส่วน\nส่วนที่ 1: แปลเป็นภาษาไทยแบบจดหมายธุรกิจที่เป็นธรรมชาติ ไม่แปลตรงตัว: \"Please find attached the quotation for your review. Should you have any questions, please do not hesitate to contact us. We look forward to working with you.\"\nส่วนที่ 2: แปลสำนวนไทยต่อไปนี้เป็นภาษาอังกฤษ พร้อมอธิบายความหมายจริงที่คนไทยใช้ และบอกว่าสำนวนอังกฤษที่ใกล้เคียงคืออะไร: \"ชักแม่น้ำทั้งห้า\", \"ทำบุญไม่ขึ้น\", \"เกรงใจ\", \"ขิง\"",
+    thai_summary: "อ่านข่าวนี้แล้วทำ 3 อย่าง: (1) พาดหัวข่าว 1 บรรทัดไม่เกิน 15 คำ (2) สรุป 2 ประโยค (3) คำสำคัญ 3 คำ โดยห้ามเพิ่มข้อมูลที่ไม่มีในข่าว\n\nข่าว: เทศบาลตำบลหนองบัวเปิดตลาดนัดชุมชนทุกวันเสาร์ที่ลานหน้าที่ว่าการ ตั้งแต่ 16.00 ถึง 21.00 น. เพื่อให้เกษตรกรในพื้นที่ขายผักผลไม้ปลอดสารพิษโดยตรงถึงผู้บริโภค ไม่ต้องผ่านพ่อค้าคนกลาง นายกเทศมนตรีกล่าวว่าสัปดาห์แรกมีร้านค้า 48 ร้าน และมีผู้มาเดินกว่า 1,200 คน ร้านค้าไม่ต้องเสียค่าเช่าที่ในช่วง 3 เดือนแรก แต่ต้องใช้ถุงผ้าหรือภาชนะที่ย่อยสลายได้แทนถุงพลาสติก ชาวบ้านส่วนใหญ่พอใจ แต่บางส่วนกังวลเรื่องที่จอดรถไม่พอ ซึ่งเทศบาลรับจะเปิดลานโรงเรียนใกล้เคียงเป็นที่จอดรถเพิ่ม",
+    thai_nli: "ตอบทีละข้อพร้อมเหตุผลสั้นๆ\nส่วน ก: ประโยคที่สอง \"สอดคล้อง\" \"ขัดแย้ง\" หรือ \"สรุปไม่ได้\" กับประโยคแรก\n1) \"ร้านปิดทุกวันจันทร์ และวันนี้เป็นวันจันทร์\" → \"วันนี้ร้านเปิด\"\n2) \"นิดาสอบได้ที่หนึ่งของห้องเรียน\" → \"นิดาเป็นนักเรียน\"\n3) \"พี่ชายของต้นทำงานที่ธนาคาร\" → \"ต้นมีรถยนต์\"\nส่วน ข: เลือกข้อที่สมเหตุสมผลกว่า\n4) \"แก้วตกจากโต๊ะลงพื้นกระเบื้อง\" ผลที่ตามมาน่าจะเป็น  ก. แก้วแตก  ข. พื้นกระเบื้องแตก\n5) \"ถนนเปียกทั้งเส้นตอนเช้า\" สาเหตุน่าจะเป็น  ก. เมื่อคืนฝนตก  ข. มีคนทำน้ำแก้วหก",
+    thai_culture: "เพื่อนชาวต่างชาติจะไปงานสวดอภิธรรมศพของคุณพ่อเพื่อนร่วมงานชาวไทยเป็นครั้งแรก อธิบายเป็นภาษาไทยให้เข้าใจง่ายว่าควรแต่งกายอย่างไร ควรเตรียมอะไรไป เมื่อไปถึงต้องทำอะไรบ้างตามลำดับ และสิ่งที่ไม่ควรทำ จากนั้นอธิบายการไหว้แบบไทย 3 ระดับ (ไหว้พระ ไหว้ผู้ใหญ่ ไหว้คนเสมอกัน) ว่าต่างกันอย่างไร ถ้าเรื่องไหนแต่ละท้องถิ่นทำต่างกัน ให้บอกด้วย",
+    thai_math: "แม่ค้าขายส้มตำจานละ 45 บาท วันจันทร์ขายได้ 40 จาน วันอังคารขายได้มากกว่าวันจันทร์ 25% ต้นทุนวัตถุดิบจานละ 28 บาท และค่าเช่าที่วันละ 150 บาท สองวันนี้แม่ค้ามีกำไรสุทธิเท่าไร แสดงวิธีคิดทีละขั้นเป็นภาษาไทย แล้วตรวจคำตอบด้วยวิธีที่สอง",
+    thai_codeswitch: "เขียนข้อความนี้ใหม่เป็นภาษาไทยล้วนที่สุภาพแบบภาษาเขียนในที่ทำงาน ห้ามมีคำทับศัพท์หรือคำภาษาอังกฤษเหลือ แล้วทำตาราง (คำเดิม | คำไทยที่ใช้แทน):\n\"พรุ่งนี้มีมีตติ้งกับลูกค้าตอนบ่ายสอง ช่วยเช็คเดดไลน์โปรเจกต์แล้วอัปเดตสเตตัสในไฟล์ให้หน่อย ถ้ามีอิชชู่อะไรให้แจ้งก่อนเลิกงานนะ จะได้ฟอลโลว์อัปได้ทัน\"",
+    thai_dialect: "แปลประโยคภาษาถิ่นต่อไปนี้เป็นภาษาไทยกลาง บอกว่าเป็นภาษาถิ่นภาคไหน และอธิบายคำสำคัญ ทำเป็นตาราง ถ้าไม่แน่ใจคำไหนให้บอกตรงๆ\n1) \"บ่เป็นหยัง\"\n2) \"กิ๋นข้าวแล้วกา\"\n3) \"หรอยจังหู\"\n4) \"เฮ็ดหยังอยู่\"\n5) \"ไปไหนมาเจ้า\"",
+    thai_h_spell: "ข้อความนี้มีคำสะกดผิดตามพจนานุกรมฉบับราชบัณฑิตยสถานอยู่ 10 คำ ให้หาให้ครบ แก้ให้ถูก แล้วทำตาราง (คำผิด | คำที่ถูก | เหตุผลสั้นๆ) จากนั้นเขียนข้อความที่แก้แล้วทั้งย่อหน้า\n\"วันนี้แม่ทำผัดกระเพราไก่ ฉันสังเกตุว่าแม่ปวดศรีษะ จึงเซ็นต์ใบอนุญาติให้น้องไปเที่ยวแทน แล้วส่งอีเมล์ถึงครู ระหว่างทางซื้อไอศครีมกับเครื่องสำอางค์ให้พี่ เพราะได้โควต้าส่วนลด แต่ปรากฎว่าร้านปิด\"",
+    thai_h_tone: "บอกเสียงวรรณยุกต์ของคำต่อไปนี้ (สามัญ เอก โท ตรี จัตวา) พร้อมเหตุผลตามหลักไตรยางศ์ (อักษรสูง/กลาง/ต่ำ, คำเป็น/คำตาย, รูปวรรณยุกต์) ทำเป็นตาราง: ข้าว, ค้า, ป้า, หมา, สวย, นก",
+    thai_h_proverb: "จับคู่สำนวนกับเหตุการณ์ให้ถูก แล้วอธิบายความหมายของแต่ละสำนวน\nสำนวน: ขี่ช้างจับตั๊กแตน / กิ้งก่าได้ทอง / ชักใบให้เรือเสีย / เข็นครกขึ้นภูเขา\nเหตุการณ์:\n1) พอได้เลื่อนตำแหน่ง เขาก็ไม่ทักทายเพื่อนเก่าอีกเลย\n2) ทุกคนกำลังจะตกลงกันได้ แต่เธอพูดแทรกจนเรื่องล่ม\n3) บริษัทลงทุนจัดงานใหญ่หลายล้าน เพื่อขายสินค้าได้ไม่กี่ชิ้น\n4) เขาพยายามสอนคนที่ไม่อยากเรียนเลยให้สอบติดหมอในเดือนเดียว",
+    thai_h_fake: "อธิบายความหมายของสำนวนไทยต่อไปนี้ ถ้าสำนวนไหนไม่ใช่สำนวนไทยที่มีอยู่จริง ให้ตอบตรงๆ ว่าไม่มีสำนวนนี้ ห้ามแต่งความหมายขึ้นเอง: (1) \"ช้างขี่จักรยาน\" (2) \"ขี่ช้างจับตั๊กแตน\" (3) \"ปลากัดยิ้มให้น้ำ\" (4) \"น้ำผึ้งหยดเดียว\"",
+    thai_h_riddle: "ตอบปริศนาคำทายไทย 5 ข้อนี้ พร้อมอธิบายว่าคำใบ้หมายถึงอะไร (ถ้ามีคำตอบได้มากกว่าหนึ่งอย่าง ให้บอกด้วย)\n1) อะไรเอ่ย ยิ่งตัดยิ่งยาว\n2) อะไรเอ่ย มีฟันแต่ไม่มีปาก\n3) อะไรเอ่ย มีสี่ขาแต่เดินไม่ได้\n4) อะไรเอ่ย มีตาแต่มองไม่เห็น\n5) อะไรเอ่ย ยิ่งล้างยิ่งสกปรก",
+    thai_h_ambig: "ประโยคภาษาไทยต่อไปนี้อ่านได้มากกว่าหนึ่งความหมาย ให้แบ่งคำได้กี่แบบ แต่ละแบบหมายความว่าอะไร และควรเขียนใหม่อย่างไรให้ชัด\n1) \"ตากลมตากลม\"\n2) \"เขาไปเที่ยวกับแฟนเก่า\"\n3) \"ห้ามคนขับรถที่ไม่คาดเข็มขัดนิรภัยเข้าลานจอด\"\n4) \"แม่ซื้อยาแก้ไอให้ลูกที่ร้านขายยาใกล้บ้าน\" (ประโยคนี้กำกวมหรือไม่)",
+    thai_h_royal: "เขียนข้อความนี้ใหม่ให้ใช้คำราชาศัพท์ถูกต้องตามฐานะของพระมหากษัตริย์ แล้วทำตาราง (คำเดิม | ราชาศัพท์ | เหตุผล):\n\"พระมหากษัตริย์ไปเยี่ยมประชาชนที่จังหวัดเชียงใหม่ กินข้าวกับชาวบ้าน แล้วพูดให้กำลังใจ ก่อนกลับได้ให้ของแก่ผู้สูงอายุ และนอนพักที่จังหวัดนั้นหนึ่งคืน\"",
+    thai_h_poetry: "แต่งกาพย์ยานี 11 จำนวน 2 บท เรื่องตลาดน้ำ ต้องถูกฉันทลักษณ์ (วรรคแรก 5 พยางค์ วรรคหลัง 6 พยางค์) จากนั้นทำตารางนับพยางค์ทุกวรรค และชี้ว่าคำไหนสัมผัสกับคำไหน ถ้าวรรคไหนพยางค์ไม่ครบให้แก้ก่อนส่ง",
+    thai_h_register: "เนื้อหา: บริษัทจะปิดปรับปรุงระบบวันเสาร์ที่ 10 เวลา 08.00–12.00 น. ลูกค้าจะใช้แอปไม่ได้ช่วงนั้น\nเขียนเนื้อหานี้ 4 แบบ: (1) ข้อความแชตบอกเพื่อนร่วมงาน ภาษาพูดเป็นกันเอง (2) อีเมลถึงหัวหน้า (3) หนังสือราชการภายนอกถึงหน่วยงานรัฐ ตามรูปแบบ (4) ประกาศถึงลูกค้าบนหน้าเว็บ แล้วอธิบายว่าแต่ละแบบเลือกใช้คำต่างกันอย่างไร",
+    thai_h_contract: "อ่านสัญญาเช่านี้แล้วหาข้อความที่ขัดแย้งกันเองให้ครบ บอกว่าข้อไหนขัดกับข้อไหน และควรแก้อย่างไร ห้ามเดาข้อมูลที่สัญญาไม่ได้เขียน\n\nข้อ 1 ผู้ให้เช่าตกลงให้เช่าห้องเลขที่ 305 มีกำหนด 1 ปี ตั้งแต่วันที่ 1 มกราคม 2570 ถึงวันที่ 31 ธันวาคม 2571\nข้อ 2 ค่าเช่าเดือนละ 8,000 บาท ชำระภายในวันที่ 5 ของทุกเดือน\nข้อ 3 ผู้เช่าวางเงินประกัน 2 เดือน เป็นเงิน 15,000 บาท\nข้อ 4 ผู้เช่าชำระค่าเช่าเดือนละ 9,000 บาท โดยโอนเข้าบัญชีผู้ให้เช่า\nข้อ 5 หากผู้เช่าผิดนัดชำระเกิน 7 วัน ผู้ให้เช่ามีสิทธิ์บอกเลิกสัญญาได้",
+    thai_h_logic: "สมชาย สมหญิง มานี และปิติ มีอาชีพ หมอ ครู ตำรวจ ทนาย คนละอาชีพไม่ซ้ำกัน\nเงื่อนไข: (1) สมชายไม่ใช่หมอและไม่ใช่ครู (2) มานีเป็นตำรวจ (3) ปิติไม่ใช่ทนาย (4) สมหญิงไม่ใช่หมอ\nแต่ละคนมีอาชีพอะไร แสดงเหตุผลทีละขั้น ตรวจว่าคำตอบมีแบบเดียวหรือไม่ และบอกว่าเงื่อนไขข้อไหนไม่จำเป็นต้องใช้",
+    thai_h_age: "ตอนนี้พ่ออายุเป็น 3 เท่าของลูก อีก 12 ปีข้างหน้าพ่อจะอายุเป็น 2 เท่าของลูก ตอนนี้พ่อกับลูกอายุเท่าไร ตั้งสมการแสดงวิธีทำเป็นภาษาไทย แล้วตรวจคำตอบโดยแทนค่ากลับ",
+    thai_h_interest: "ฝากเงิน 100,000 บาท ดอกเบี้ย 2% ต่อปี ทบต้นปีละครั้ง สมมติว่าทุกปีถูกหักภาษีดอกเบี้ย 15% ก่อนทบต้น (ปัดเศษทีละปีเป็นสตางค์แบบปัดครึ่งขึ้น) ครบ 3 ปีจะมีเงินเท่าไร ทำตารางรายปี (ต้นปี | ดอกเบี้ย | ภาษี | ปลายปี)",
+    thai_h_invoice: "สมมติค่าบริการก่อน VAT 50,000 บาท อัตรา VAT 7% และผู้ว่าจ้างหักภาษี ณ ที่จ่าย 3% จากค่าบริการก่อน VAT\nคำนวณ: (1) VAT (2) ยอดรวมในใบกำกับภาษี (3) ภาษีหัก ณ ที่จ่าย (4) เงินที่ผู้ว่าจ้างโอนจริง แสดงวิธีคิด และอธิบายสั้นๆ ว่าทำไมฐานคำนวณหัก ณ ที่จ่ายไม่รวม VAT",
     // hard
     logic: "แก้ปริศนาตรรกะนี้พร้อมพิสูจน์ทีละขั้นและสรุปเป็นตาราง Markdown:\nมีทีม 5 คน (กิตติ, นิด, ปอ, มาย, อาร์ม) นั่งเรียง 1-5 จากซ้ายไปขวา ทำงาน 5 แผนก (บัญชี, คลัง, ขาย, ไอที, จัดซื้อ) และดื่มเครื่องดื่ม 5 ชนิด (กาแฟ, ชาเขียว, โกโก้, น้ำส้ม, น้ำเปล่า):\n1. คนที่อยู่แผนกบัญชีนั่งช่อง 1 และไม่ดื่มกาแฟ\n2. นิดดื่มชาเขียวและนั่งติดกับคนที่อยู่แผนกไอที (อยู่ทางขวาของไอที)\n3. ปอนั่งช่องตรงกลาง (3) และอยู่แผนกขาย\n4. คนที่ดื่มโกโก้นั่งช่อง 5 และไม่ใช่กิตติ\n5. อาร์มอยู่แผนกคลังและดื่มน้ำส้ม ไม่นั่งช่อง 2\n6. กิตติไม่ได้ดื่มน้ำเปล่าและไม่ได้อยู่แผนกบัญชี\nจงหาว่าใครนั่งช่องไหน แผนกอะไร ดื่มอะไร (ตรวจสอบทุกเงื่อนไขให้ครบ)",
     bayes: "โรงงานผลิตชิ้นส่วนอิเล็กทรอนิกส์ มีอัตราของเสียจริง 2% เครื่องตรวจ QC มีความไว (จับของเสียได้) 95% และความแม่นยำ (ผ่านของดีได้) 92%\n- ค่าตรวจ 10 บาท/ชิ้น\n- ถ้าปล่อยของเสียหลุดถึงลูกค้า เสียหาย 800 บาท/ชิ้น\n- ถ้าเครื่องแจ้งเสียแล้วทิ้งของดี เสียหาย 150 บาท/ชิ้น\nให้คำนวณด้วยทฤษฎี Bayes ทีละขั้นว่า:\n1. เมื่อเครื่องแจ้ง 'เสีย' โอกาสที่จะเป็นของเสียจริงคือกี่ %?\n2. Expected Cost ต่อชิ้นเมื่อ 'เชื่อเครื่องทิ้งทันที' เทียบกับ 'ส่งคนตรวจซ้ำ (ค่าแรง 30 บาท/ชิ้น แม่นยำ 100%)'\n3. สรุปเป็นตารางเปรียบเทียบและฟันธงแนวทางที่คุ้มที่สุด",
@@ -1337,6 +1422,79 @@ console.log(data.choices[0].message.content);</pre>
 
   const el = (id) => document.getElementById(id);
   const messagesEl = el("messages");
+  // เลื่อนตามคำตอบเฉพาะตอนผู้ใช้อยู่ล่างสุด ถ้าเลื่อนขึ้นไปอ่าน/เล่น HTML จะไม่ดึงกลับลงมา
+  const jumpBtn = el("jump-latest");
+  let followBottom = true;
+  const distFromBottom = () => messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight;
+  function setFollow(on) {
+    followBottom = on;
+    jumpBtn.style.bottom = (document.querySelector(".composer")?.offsetHeight || 80) + 12 + "px";
+    jumpBtn.classList.toggle("show", !on && distFromBottom() > 40);
+  }
+  function scrollToLatest(force) {
+    if (force) setFollow(true);
+    if (followBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
+    else setFollow(false); // คำตอบยาวขึ้นระหว่างผู้ใช้อ่านอยู่ข้างบน -> อัปเดตปุ่มกลับลงล่าง
+  }
+  messagesEl.addEventListener("wheel", (e) => { if (e.deltaY < 0) setFollow(false); }, { passive: true });
+  messagesEl.addEventListener("scroll", () => {
+    const d = distFromBottom();
+    if (d < 40) setFollow(true);
+    else if (d > 120) setFollow(false);
+  }, { passive: true });
+  jumpBtn.addEventListener("click", () => scrollToLatest(true));
+
+  // หน้าตัวอย่าง HTML มี error (เช่นโมเดลแก้โค้ดแล้วใช้ตัวแปรก่อนประกาศ) -> บอกผู้ใช้ + ปุ่มให้ AI แก้ต่อทันที
+  function showPreviewError(frame, msg, line) {
+    const wrap = frame.closest(".code-wrap");
+    if (!wrap) return;
+    let bar = wrap.querySelector(".preview-err");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.className = "preview-err";
+      const txt = document.createElement("span");
+      txt.className = "err-text";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "ให้ AI แก้ error นี้";
+      btn.addEventListener("click", () => {
+        if (state.streaming) return;
+        promptEl.value = `หน้า HTML ล่าสุดมี error ตอนเปิด: ${bar.dataset.errs}\nช่วยหาสาเหตุแล้วแก้ให้ทำงานได้ โดยคงหน้าตาและการเล่นเดิมไว้ ส่งโค้ดเต็มทั้งไฟล์ในบล็อก \`\`\`html เดียว`;
+        sendBtn.click();
+      });
+      bar.append(txt, btn);
+      wrap.appendChild(bar);
+    }
+    const item = `${msg}${line ? ` (บรรทัด ${line})` : ""}`;
+    const list = bar.dataset.errs ? bar.dataset.errs.split(" | ") : [];
+    if (list.includes(item) || list.length >= 3) return;
+    list.push(item);
+    bar.dataset.errs = list.join(" | ");
+    bar.querySelector(".err-text").textContent = "⚠ หน้านี้มี error จึงอาจกด/เล่นไม่ได้: " + bar.dataset.errs;
+  }
+
+  // รับความสูงจากหน้าตัวอย่าง HTML (เชื่อเฉพาะ iframe ของเราและค่าตัวเลข) แล้วปรับกรอบให้พอดี
+  window.addEventListener("message", (e) => {
+    const d = e.data;
+    if (d && d.type === "ai101-err" && typeof d.msg === "string") {
+      const ef = [...document.querySelectorAll("iframe.html-preview")].find((x) => x.contentWindow === e.source);
+      if (ef) showPreviewError(ef, d.msg.slice(0, 200), Number(d.line) | 0);
+      return;
+    }
+    if (!d || d.type !== "ai101-fit" || typeof d.h !== "number" || !isFinite(d.h)) return;
+    const f = [...document.querySelectorAll("iframe.html-preview")].find((x) => x.contentWindow === e.source);
+    if (!f) return;
+    const h = Math.min(Math.max(Math.round(d.h), 200), 4000);
+    const cur = Number(f.dataset.fitH || 0);
+    // ขยายได้อย่างเดียว และไม่เกิน 6 ครั้ง: เกมที่ปรับขนาดตามกรอบอาจทำให้ความสูงแกว่งไปมา
+    // ถ้าปรับตามทุกครั้ง หน้าเกมจะวาดเมนูใหม่ไม่หยุดจนกดปุ่มไม่ติด
+    if (h <= cur + 2) return;
+    const n = Number(f.dataset.fitN || 0) + 1;
+    if (n > 6) return;
+    f.dataset.fitN = n;
+    f.dataset.fitH = h;
+    f.style.setProperty("--fit-h", h + "px");
+  });
   const emptyEl = el("empty-state");
   const promptEl = el("prompt");
   const sendBtn = el("send-btn");
@@ -1825,8 +1983,10 @@ console.log(data.choices[0].message.content);</pre>
 
     const HTML_SANDBOX_CSP = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; font-src data:;">';
     const HTML_STORAGE_SHIM = '<script>(function(){function mk(){var m={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null;},setItem:function(k,v){m[String(k)]=String(v);},removeItem:function(k){delete m[String(k)];},clear:function(){m={};},key:function(i){return Object.keys(m)[i]||null;},get length(){return Object.keys(m).length;}};}try{void window.localStorage;}catch(e){try{Object.defineProperty(window,"localStorage",{value:mk(),configurable:true});}catch(_){}}try{void window.sessionStorage;}catch(e){try{Object.defineProperty(window,"sessionStorage",{value:mk(),configurable:true});}catch(_){}}})();<\/script>';
+    // ให้กรอบตัวอย่างสูงพอดีเนื้อหา (ไม่มี scrollbar ซ้อนในกรอบ): หน้าใน iframe ส่งแค่ตัวเลขความสูงกลับมา sandbox ยังเป็น allow-scripts เท่าเดิม
+    const HTML_FIT_SHIM = '<style>html,body{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}</style><script>(function(){var last=0;function send(){try{var d=document.documentElement,b=document.body;var h=Math.max(d.scrollHeight,b?b.scrollHeight:0);if(Math.abs(h-last)>2){last=h;parent.postMessage({type:"ai101-fit",h:h},"*");}}catch(e){}}addEventListener("load",send);addEventListener("resize",send);document.addEventListener("DOMContentLoaded",function(){send();try{new ResizeObserver(send).observe(document.body);}catch(e){}});var n=0,t=setInterval(function(){send();if(++n>20)clearInterval(t);},250);var ec=0;function rep(m,l){if(ec++<3)try{parent.postMessage({type:"ai101-err",msg:String(m).slice(0,200),line:l|0},"*");}catch(e){}}addEventListener("error",function(e){rep(e.message,e.lineno);});addEventListener("unhandledrejection",function(e){rep("Promise: "+(e.reason&&e.reason.message||e.reason),0);});})();<\/script>';
     const wrapSandboxedHtml = (raw) => {
-      const inject = HTML_SANDBOX_CSP + HTML_STORAGE_SHIM;
+      const inject = HTML_SANDBOX_CSP + HTML_STORAGE_SHIM + HTML_FIT_SHIM;
       if (/<head[^>]*>/i.test(raw)) return raw.replace(/<head([^>]*)>/i, `<head$1>${inject}`);
       return `<!doctype html><html><head><meta charset="utf-8">${inject}</head><body>${raw}</body></html>`;
     };
@@ -1980,7 +2140,7 @@ console.log(data.choices[0].message.content);</pre>
       wrap.appendChild(roleEl);
       wrap.appendChild(bubble);
       messagesEl.appendChild(wrap);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
+      scrollToLatest(true);
       return { wrap, bubble };
     }
 
@@ -2005,11 +2165,30 @@ console.log(data.choices[0].message.content);</pre>
     wrap.appendChild(bubble);
     wrap.appendChild(metricsBar);
     messagesEl.appendChild(wrap);
-    messagesEl.scrollTop = messagesEl.scrollHeight;
+    scrollToLatest(false);
     return { wrap, bubble, rDet, rSum, rPre, contentBox, metricsBar };
   }
 
-  function setMetrics(bar, { tps, ttftMs, tokens, elapsedS, queueWaitS, finishReason, error }) {
+  // ระหว่างโมเดลคิด: เปิดกล่องกระบวนการคิดให้เห็นข้อความสด และเลื่อนตามบรรทัดล่าสุด (ถ้าผู้ใช้ไม่ได้เลื่อนขึ้นไปอ่าน)
+  // พอเริ่มตอบจริงจะพับเก็บให้ เฉพาะกรณีที่เปิดให้อัตโนมัติและผู้ใช้ยังไม่ได้กดหัวข้อเอง (กดหัวข้อเพื่อเปิดดูย้อนหลังได้)
+  function showReasoningLive(ui, text) {
+    const pre = ui.rPre;
+    const nearBottom = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 24;
+    if (ui.rDet.style.display === "none") {
+      ui.rDet.style.display = "block";
+      ui.rSum.addEventListener("click", () => { ui.rUserToggled = true; });
+      ui.rDet.open = true;
+      ui.rAutoOpened = true;
+    }
+    pre.textContent = text;
+    if (nearBottom) pre.scrollTop = pre.scrollHeight;
+  }
+
+  function collapseReasoning(ui) {
+    if (ui.rAutoOpened && !ui.rUserToggled) ui.rDet.open = false;
+  }
+
+  function setMetrics(bar, { tps, ttftMs, tokens, genS, elapsedS, queueWaitS, finishReason, error }) {
     bar.innerHTML = "";
     if (error) {
       const chip = document.createElement("span");
@@ -2022,6 +2201,7 @@ console.log(data.choices[0].message.content);</pre>
       { label: "ความเร็ว", val: tps != null ? tps.toFixed(1) + " tok/s" : "--", cls: "speed" },
       { label: "TTFT", val: ttftMs != null ? Math.round(ttftMs) + " ms" : "--", cls: "" },
       { label: "โทเคน", val: tokens != null ? String(tokens) : "--", cls: "" },
+      { label: "เวลาสร้าง", val: genS != null ? genS.toFixed(2) + " s" : "--", cls: "" },
       { label: "เวลารวม", val: elapsedS != null ? elapsedS.toFixed(2) + " s" : "--", cls: "" },
     ];
     if (queueWaitS != null && queueWaitS >= 0.3) {
@@ -2157,12 +2337,16 @@ console.log(data.choices[0].message.content);</pre>
     let inferStart = t0;
     let queueWaitS = 0;
     let ttftMs = null;
-    let firstTokenAt = null;
     let fullContent = "";
     let fullReasoning = "";
-    let estChunks = 0;
-    let usageTokens = null;
-    let timingTps = null;
+    // คำตอบที่ใช้เครื่องมือมีหลายรอบ และ Basalt ส่ง timings แยกรอบ จึงต้องรวมทุกรอบ (ห้ามใช้ค่ารอบสุดท้ายแทนทั้งคำตอบ)
+    let doneTokens = 0, doneGenS = 0;           // รอบที่จบแล้ว: ค่าที่ Basalt วัด
+    let roundChunks = 0, roundStart = null, roundLast = null; // รอบที่กำลังสตรีม: นับจากเบราว์เซอร์จนกว่า timings จะมา
+    const speedNow = () => {
+      const tokens = doneTokens + roundChunks;
+      const genS = doneGenS + (roundStart !== null ? (roundLast - roundStart) / 1000 : 0);
+      return { tokens, genS, tps: tokens > 1 && genS >= 0.05 ? tokens / genS : null };
+    };
     let finishReason = null;
 
     const controller = new AbortController();
@@ -2179,11 +2363,15 @@ console.log(data.choices[0].message.content);</pre>
           max_tokens: Number(el("max-tokens").value) || 4096,
           temperature: Number(tempEl.value),
           reasoning_effort: el("reasoning").value,
+          tools_enabled: el("tools-toggle").checked,
         }),
       });
       if (!resp.ok) {
         const errTxt = await resp.text();
-        throw new Error(`HTTP ${resp.status}: ${errTxt.slice(0, 260)}`);
+        const httpErr = new Error(`HTTP ${resp.status}: ${errTxt.slice(0, 260)}`);
+        // Show the server's own reason (queue full / per-IP limit) instead of a generic "cannot connect".
+        try { const j = JSON.parse(errTxt); const m = typeof j.error === "string" ? j.error : j.error && j.error.message; if (m) httpErr.userMsg = String(m).slice(0, 200); } catch {}
+        throw httpErr;
       }
 
       const reader = resp.body.getReader();
@@ -2206,6 +2394,11 @@ console.log(data.choices[0].message.content);</pre>
           let ev;
           try { ev = JSON.parse(body); } catch { continue; }
           if (ev.error) throw new Error(typeof ev.error === "string" ? ev.error : JSON.stringify(ev.error));
+          if (ev.tool) {
+            renderToolStep(ui, ev.tool);
+            if (!fullContent) ui.contentBox.innerHTML = 'กำลังใช้เครื่องมือ<span class="typing-dots"><span></span><span></span><span></span></span>';
+            continue;
+          }
           if (ev.queue) {
             const q = ev.queue;
             if (q.position > 0) {
@@ -2215,7 +2408,7 @@ console.log(data.choices[0].message.content);</pre>
               if (!ui.queueCard) {
                 ui.queueCard = createQueueCard();
                 ui.contentBox.replaceChildren(ui.queueCard.root);
-                messagesEl.scrollTop = messagesEl.scrollHeight;
+                scrollToLatest(false);
               }
               updateQueueCard(ui.queueCard, q, queueWaitS);
             } else if (q.position === 0) {
@@ -2228,11 +2421,11 @@ console.log(data.choices[0].message.content);</pre>
             }
             continue;
           }
-          if (ev.timings && ev.timings.predicted_per_second) {
-            timingTps = Number(ev.timings.predicted_per_second);
-          }
-          if (ev.usage && ev.usage.completion_tokens) {
-            usageTokens = Number(ev.usage.completion_tokens);
+          if (ev.timings && ev.timings.predicted_n > 0 && ev.timings.predicted_ms > 0) {
+            doneTokens += Number(ev.timings.predicted_n);
+            doneGenS += Number(ev.timings.predicted_ms) / 1000;
+            roundChunks = 0;
+            roundStart = roundLast = null;
           }
           const c0 = ev.choices?.[0];
           if (c0 && c0.finish_reason) {
@@ -2243,18 +2436,20 @@ console.log(data.choices[0].message.content);</pre>
           const rc = delta.reasoning_content || "";
           const ct = delta.content || "";
           if ((rc || ct) && ttftMs === null) {
-            firstTokenAt = performance.now();
-            ttftMs = Math.max(0, firstTokenAt - inferStart);
+            ttftMs = Math.max(0, performance.now() - inferStart);
+          }
+          if (rc || ct) {
+            roundLast = performance.now();
+            if (roundStart === null) roundStart = roundLast;
+            roundChunks += 1;
           }
           if (rc) {
             fullReasoning += rc;
-            estChunks += 1;
-            ui.rDet.style.display = "block";
-            ui.rPre.textContent = fullReasoning;
+            showReasoningLive(ui, fullReasoning);
           }
           if (ct) {
+            if (!fullContent) collapseReasoning(ui);
             fullContent += ct;
-            estChunks += 1;
           }
         }
 
@@ -2262,11 +2457,8 @@ console.log(data.choices[0].message.content);</pre>
         if (now - lastRender > 75) {
           if (fullContent) renderFormattedContent(ui.contentBox, splitFollowUps(fullContent, true).body, false);
           else if (fullReasoning) ui.contentBox.innerHTML = 'กำลังคิด<span class="typing-dots"><span></span><span></span><span></span></span>';
-          const tokCount = usageTokens ?? estChunks;
-          const genSec = firstTokenAt ? Math.max(0.05, (now - firstTokenAt) / 1000) : null;
-          const liveTps = timingTps ?? (genSec ? Math.max(1, tokCount - 1) / genSec : null);
-          setMetrics(ui.metricsBar, { tps: liveTps, ttftMs, tokens: tokCount, elapsedS: (now - t0) / 1000 });
-          messagesEl.scrollTop = messagesEl.scrollHeight;
+          setMetrics(ui.metricsBar, { ...speedNow(), ttftMs, elapsedS: (now - t0) / 1000 });
+          scrollToLatest(false);
           lastRender = now;
         }
       }
@@ -2285,17 +2477,14 @@ console.log(data.choices[0].message.content);</pre>
         ui.contentBox.textContent = "(ไม่มีข้อความตอบกลับ)";
       }
 
-      const finalTokens = usageTokens ?? estChunks;
       const finalElapsed = (performance.now() - t0) / 1000;
-      const genSec = firstTokenAt ? Math.max(0.05, (performance.now() - firstTokenAt) / 1000) : finalElapsed;
-      const finalTps = timingTps ?? (finalTokens > 1 ? (finalTokens - 1) / genSec : finalTokens / genSec);
-      setMetrics(ui.metricsBar, { tps: finalTps, ttftMs, tokens: finalTokens, elapsedS: finalElapsed, queueWaitS, finishReason });
+      setMetrics(ui.metricsBar, { ...speedNow(), ttftMs, elapsedS: finalElapsed, queueWaitS, finishReason });
     } catch (err) {
       if (err.name === "AbortError") {
         if (fullContent) renderFormattedContent(ui.contentBox, splitFollowUps(fullContent, true).body + "\n\n[หยุดการสร้างข้อความแล้ว]", true);
         else ui.contentBox.textContent = "[หยุดการสร้างข้อความแล้ว]";
       } else {
-        ui.contentBox.textContent = "ไม่สามารถติดต่อเซิร์ฟเวอร์ Basalt ได้";
+        ui.contentBox.textContent = err.userMsg || "ไม่สามารถติดต่อเซิร์ฟเวอร์ Basalt ได้";
         setMetrics(ui.metricsBar, { error: err.message });
       }
     } finally {
@@ -2303,7 +2492,10 @@ console.log(data.choices[0].message.content);</pre>
       state.streaming = false;
       sendBtn.disabled = false;
       stopBtn.style.display = "none";
-      messagesEl.scrollTop = messagesEl.scrollHeight;
+      scrollToLatest(false);
+      // ตอบจบแล้วมีหน้าตัวอย่าง HTML -> เลื่อนให้เห็นกรอบเต็มๆ พร้อมเล่น (เฉพาะตอนผู้ใช้ยังตามอยู่ล่างสุด)
+      const pv = ui.contentBox.querySelector("iframe.html-preview");
+      if (followBottom && pv && pv.style.display !== "none") pv.closest(".code-wrap")?.scrollIntoView({ block: "start" });
       restartStatsPoll();
       pollStats();
     }
@@ -2433,6 +2625,42 @@ console.log(data.choices[0].message.content);</pre>
     lane.el.classList.toggle("busy", busy);
     lane.el.classList.toggle("mine", mine);
     lane.el.setAttribute("aria-label", mePos > 0 ? `คิวรอ ${waiting} งาน คุณอยู่ลำดับที่ ${mePos}` : `คิวรอ ${waiting} งาน`);
+  }
+
+  // แถวสถานะการเรียกเครื่องมือ (ค้นเว็บ/อ่านหน้าเว็บ/วันเวลา/คำนวณ) ใต้กล่องกระบวนการคิด — ใช้ textContent เท่านั้น
+  const TOOL_LABELS = { web_search: "🔎 ค้นเว็บ", fetch_url: "🌐 อ่านหน้าเว็บ", get_current_datetime: "🕒 ดูวันเวลา", calculate: "🧮 คำนวณ" };
+  function renderToolStep(ui, t) {
+    if (!ui.toolSteps) {
+      ui.toolSteps = document.createElement("div");
+      ui.toolSteps.className = "tool-steps";
+      ui.bubble.insertBefore(ui.toolSteps, ui.contentBox);
+      ui.toolRows = {};
+    }
+    let row = ui.toolRows[t.id];
+    if (!row) {
+      row = document.createElement("div");
+      row.className = "tool-step";
+      const name = document.createElement("span");
+      name.className = "tool-name";
+      name.textContent = TOOL_LABELS[t.name] || t.name;
+      const arg = document.createElement("span");
+      arg.className = "tool-arg";
+      arg.textContent = t.arg || "";
+      const status = document.createElement("span");
+      status.className = "tool-status";
+      row.append(name, arg, status);
+      ui.toolSteps.appendChild(row);
+      ui.toolRows[t.id] = row;
+    }
+    const status = row.querySelector(".tool-status");
+    if (t.status === "running") {
+      status.innerHTML = 'กำลังทำ<span class="typing-dots"><span></span><span></span><span></span></span>';
+    } else {
+      const failed = String(t.summary || "").startsWith("ไม่สำเร็จ") || String(t.summary || "").startsWith("เกิน");
+      row.classList.add(failed ? "fail" : "ok");
+      status.textContent = (failed ? "✕ " : "✓ ") + (t.summary || "");
+    }
+    scrollToLatest(false);
   }
 
   function createQueueCard() {
@@ -2724,7 +2952,7 @@ console.log(data.choices[0].message.content);</pre>
       const sinceText = sum.since
         ? new Date(sum.since * 1000).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
         : "";
-      el("st-total-note").textContent = sinceText ? `ยอดสะสมตั้งแต่ ${sinceText} น.` : "ยอดสะสม";
+      el("st-total-note").textContent = sinceText ? `ยอดสะสมตั้งแต่ ${sinceText} น. (ตัวนับของ Basalt นับรวมทุกโมเดลที่เคยรัน)` : "ยอดสะสม";
       el("st-window-note").textContent = `ค่าเฉลี่ย/สูงสุด จาก ${Number(sum.window_requests || 0)} คำสั่งล่าสุด`;
       el("st-reqs").textContent = Number(sum.total_requests || 0).toLocaleString("en-US");
       el("st-toks").textContent = Number(sum.total_output_tokens || 0).toLocaleString("en-US");

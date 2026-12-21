@@ -115,6 +115,8 @@ def main():
         "html_frog", "html_brick", "html_pong", "html_shooter",
         "html_mole", "html_memory", "html_ox", "html_mines",
         "thai_history", "thai_shop", "thai_tech", "thai_letter", "thai_poem", "thai_china",
+        "thai_exam", "thai_ifeval", "thai_reading", "thai_sentiment", "thai_translate", "thai_summary", "thai_nli", "thai_culture", "thai_math", "thai_codeswitch", "thai_dialect",
+        "thai_h_spell", "thai_h_tone", "thai_h_proverb", "thai_h_fake", "thai_h_riddle", "thai_h_ambig", "thai_h_royal", "thai_h_poetry", "thai_h_register", "thai_h_contract", "thai_h_logic", "thai_h_age", "thai_h_interest", "thai_h_invoice",
     ]
     missing_presets = [k for k in preset_ids if f'data-preset="{k}"' not in html]
     req_hdrs = ["x-content-type-options", "x-frame-options", "referrer-policy", "permissions-policy", "content-security-policy", "x-robots-tag"]

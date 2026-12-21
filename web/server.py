@@ -14,6 +14,8 @@ import threading
 import time
 import urllib.request
 
+import tools  # web/tools.py: เครื่องมือของโมเดล
+
 WEB_DIR = os.path.dirname(os.path.abspath(__file__))
 INDEX_PATH = os.path.join(WEB_DIR, "index.html")
 WORKER_PATH = os.path.join(WEB_DIR, "extract_worker.py")
@@ -31,13 +33,17 @@ MAX_TOKENS_CAP_CHAT = 32768  # เพดานของหน้าเว็บ 
 # (ลด max_tokens ให้พอดีกับ context ที่เหลือจากคำถามเอง ไม่ตอบ 400) ต้องตรงกับ max ของช่อง Max Tokens ใน index.html
 EXTRACT_TIMEOUT_S = 15
 
-# ฉบับเผยแพร่: IP จริงของเครื่อง reverse proxy ถูกแทนด้วย <PROXY_IP_n> ให้ใส่ IP ของ proxy ตัวเองแทน
 ALLOWED_CLIENTS = {"127.0.0.1", "::1", "<PROXY_IP_1>", "<PROXY_IP_2>"}
 TRUSTED_PROXIES = {"127.0.0.1", "::1", "<PROXY_IP_2>"}
 ALLOWED_ROLES = {"system", "user", "assistant"}
 ALLOWED_EFFORTS = {"none", "low", "high", "xhigh"}
 # Qwen4 TH ตอบวนซ้ำ/ยาวไม่จบได้ที่ temperature ต่ำ (พบบน pack IQ3_XXS) — ผู้ทำโมเดล (Centillex) แนะนำ presence_penalty 1.5 ทั้งรุ่น GGUF และ TH-NVFP4
 PRESENCE_PENALTY = 1.5
+# Public API (/v1) tool calling: ส่ง tools ของ client ต่อให้โมเดลเท่านั้น server ไม่รันเครื่องมือเอง
+MAX_V1_TOOLS = 64
+MAX_V1_TOOLS_JSON_CHARS = 60_000
+TOOL_NAME_RE = re.compile(r"^[A-Za-z0-9_.\-]{1,64}$")
+TOOL_CALL_ID_RE = re.compile(r"^[A-Za-z0-9_.:\-]{1,128}$")
 DATA_IMAGE_RE = re.compile(r"^data:image/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$", re.I)
 
 RATE_LIMIT_MAX_CHAT = 12
@@ -48,7 +54,11 @@ _chat_buckets: dict[str, list[float]] = {}
 _extract_buckets: dict[str, list[float]] = {}
 QUEUE_MAX_WAITING = 12
 QUEUE_MAX_PER_IP = 2
-QUEUE_MAX_ACTIVE = 2  # ต้องเท่ากับ max-running ของ Basalt (start-winner.ps1) ถ้าเกิน งานจะไปรอคิวซ้อนใน Basalt โดยผู้ใช้ไม่เห็นลำดับ
+QUEUE_MAX_ACTIVE = 4  # ต้องเท่ากับ max-running ของ Basalt (start-winner.ps1) ถ้าเกิน งานจะไปรอคิวซ้อนใน Basalt โดยผู้ใช้ไม่เห็นลำดับ
+TOOL_MAX_ROUNDS = 5  # รอบที่โมเดลเรียกเครื่องมือได้ต่อคำขอ (รอบสุดท้ายบังคับตอบ)
+TOOL_MAX_CALLS = 10  # จำนวนครั้งเรียกเครื่องมือรวมต่อคำขอ
+TOOL_FINAL_NOTE = "\n\n[ระบบ] ใช้เครื่องมือครบแล้ว ห้ามเรียกเครื่องมืออีก ให้ตอบคำถามเป็นข้อความทันทีจากข้อมูลที่ได้ด้านบน ส่วนไหนยังไม่พบข้อมูลยืนยันให้บอกตรงๆ ห้ามเดาหรือเติมเอง"
+TOOL_GIVE_UP_TEXT = "\n\n(โมเดลยังต้องการค้นข้อมูลเพิ่มแต่ใช้เครื่องมือครบจำนวนแล้ว ลองถามให้แคบลง หรือแบ่งเป็นหลายคำถาม)"
 QUEUE_WAIT_TIMEOUT_S = 600.0  # งานยาวสุดเกือบ 32768 โทเคนใช้เวลาหลายนาที คนถัดไปในคิวจึงต้องรอได้นานกว่านั้น
 _host_spec_cache: dict | None = None
 
@@ -384,6 +394,7 @@ def parse_basalt_stats(ok: bool, h: dict | None, m: dict | None, err: str | None
     reqs = m.get("requests") or []
     recent, decode_vals, ttft_vals, hit_vals, draft_vals = [], [], [], [], []
     total_out, total_prompt = 0, 0
+    speed_tokens, speed_seconds = 0.0, 0.0  # ความเร็วเฉลี่ย = โทเคนรวม ÷ เวลาสร้างรวม (เฉลี่ยค่า tok/s ตรงๆ ทำให้คำสั่งสั้นๆ ดึงตัวเลขเพี้ยน)
 
     for r in reqs:
         if not isinstance(r, dict):
@@ -398,6 +409,9 @@ def parse_basalt_stats(ok: bool, h: dict | None, m: dict | None, err: str | None
         dec = r.get("decode_tok_s")
         if isinstance(dec, (int, float)) and dec > 0:
             decode_vals.append(float(dec))
+            if isinstance(out_tok, (int, float)) and out_tok > 0:
+                speed_tokens += float(out_tok)
+                speed_seconds += float(out_tok) / float(dec)
 
         ttft_s = r.get("ttft_s")
         ttft_ms = round(float(ttft_s) * 1000.0, 1) if isinstance(ttft_s, (int, float)) else None
@@ -446,7 +460,7 @@ def parse_basalt_stats(ok: bool, h: dict | None, m: dict | None, err: str | None
         "total_prompt_tokens": total_of("prompt", total_prompt),
         "since": total_of("since", 0) or None,
         "window_requests": len(reqs),  # จำนวนคำสั่งที่ใช้คิดค่าเฉลี่ย/สูงสุดด้านล่าง
-        "avg_decode_tok_s": round(sum(decode_vals) / len(decode_vals), 1) if decode_vals else None,
+        "avg_decode_tok_s": round(speed_tokens / speed_seconds, 1) if speed_seconds > 0 else None,
         "peak_decode_tok_s": round(max(decode_vals), 1) if decode_vals else None,
         "avg_ttft_ms": round(sum(ttft_vals) / len(ttft_vals), 0) if ttft_vals else None,
         "avg_hit_rate_pct": round(sum(hit_vals) / len(hit_vals), 1) if hit_vals else None,
@@ -491,7 +505,56 @@ def fetch_all_stats() -> dict:
     }
 
 
-def sanitize_messages(raw_messages: object) -> tuple[list[dict] | None, str | None]:
+def sanitize_tool_calls(raw: object) -> tuple[list[dict] | None, int, str | None]:
+    """ตรวจ tool_calls ใน assistant message (ประวัติที่ client ส่งกลับมา) คืน (calls, จำนวนตัวอักษร, error)"""
+    if not isinstance(raw, list) or not raw or len(raw) > MAX_V1_TOOLS:
+        return None, 0, "tool_calls ไม่ถูกต้อง"
+    out, chars = [], 0
+    for c in raw:
+        fn = c.get("function") if isinstance(c, dict) else None
+        if not isinstance(fn, dict):
+            return None, 0, "tool_calls ไม่ถูกต้อง"
+        cid, name, args = c.get("id"), fn.get("name"), fn.get("arguments", "")
+        if isinstance(args, (dict, list)):
+            args = json.dumps(args, ensure_ascii=False)
+        if not (isinstance(cid, str) and TOOL_CALL_ID_RE.match(cid)) or not (isinstance(name, str) and TOOL_NAME_RE.match(name)) or not isinstance(args, str):
+            return None, 0, "tool_calls ไม่ถูกต้อง (id/name/arguments)"
+        chars += len(args)
+        out.append({"id": cid, "type": "function", "function": {"name": name, "arguments": args}})
+    return out, chars, None
+
+
+def sanitize_tools(raw_tools: object, raw_choice: object) -> tuple[list[dict] | None, object, str | None]:
+    """ตรวจ tools/tool_choice ของ Public API: รับเฉพาะ type function, ชื่อปลอดภัย, ขนาดจำกัด"""
+    if raw_tools is None:
+        return None, None, None
+    if not isinstance(raw_tools, list) or len(raw_tools) > MAX_V1_TOOLS:
+        return None, None, f"tools ต้องเป็น array ไม่เกิน {MAX_V1_TOOLS} รายการ"
+    out = []
+    for t in raw_tools:
+        fn = t.get("function") if isinstance(t, dict) else None
+        if not isinstance(t, dict) or t.get("type") != "function" or not isinstance(fn, dict):
+            return None, None, "รองรับเฉพาะ tools แบบ type function"
+        name, desc, params = fn.get("name"), fn.get("description", ""), fn.get("parameters", {"type": "object", "properties": {}})
+        if not (isinstance(name, str) and TOOL_NAME_RE.match(name)) or not isinstance(desc, str) or not isinstance(params, dict):
+            return None, None, "tool function ไม่ถูกต้อง (name/description/parameters)"
+        out.append({"type": "function", "function": {"name": name, "description": desc, "parameters": params}})
+    if len(json.dumps(out, ensure_ascii=False)) > MAX_V1_TOOLS_JSON_CHARS:
+        return None, None, "tools ใหญ่เกินกำหนด"
+    choice = None
+    if raw_choice in ("auto", "none", "required"):
+        choice = raw_choice
+    elif isinstance(raw_choice, dict):
+        cname = (raw_choice.get("function") or {}).get("name") if isinstance(raw_choice.get("function"), dict) else None
+        if raw_choice.get("type") != "function" or not (isinstance(cname, str) and TOOL_NAME_RE.match(cname)):
+            return None, None, "tool_choice ไม่ถูกต้อง"
+        choice = {"type": "function", "function": {"name": cname}}
+    elif raw_choice is not None:
+        return None, None, "tool_choice ไม่ถูกต้อง"
+    return (out or None), choice, None
+
+
+def sanitize_messages(raw_messages: object, allow_tools: bool = False) -> tuple[list[dict] | None, str | None]:
     if not isinstance(raw_messages, list) or not raw_messages:
         return None, "messages array is required"
     if len(raw_messages) > MAX_MESSAGES:
@@ -505,9 +568,31 @@ def sanitize_messages(raw_messages: object) -> tuple[list[dict] | None, str | No
         if not isinstance(msg, dict):
             return None, "รูปแบบ message ไม่ถูกต้อง"
         role = str(msg.get("role") or "")
-        if role not in ALLOWED_ROLES:
+        if role not in ALLOWED_ROLES and not (allow_tools and role == "tool"):
             return None, f"ไม่อนุญาต role '{role}'"
         content = msg.get("content")
+        if allow_tools and role == "tool":
+            tcid = msg.get("tool_call_id")
+            if not (isinstance(tcid, str) and TOOL_CALL_ID_RE.match(tcid)):
+                return None, "tool message ต้องมี tool_call_id"
+            if isinstance(content, list):  # บาง client ส่งเป็น text parts
+                content = "".join(p.get("text", "") for p in content if isinstance(p, dict) and p.get("type") == "text")
+            if not isinstance(content, str):
+                return None, "tool message content ต้องเป็น string"
+            total_chars += len(content)
+            if total_chars > MAX_TOTAL_TEXT_CHARS:
+                return None, "ข้อความรวมยาวเกินกำหนด"
+            clean.append({"role": "tool", "tool_call_id": tcid, "content": content})
+            continue
+        if allow_tools and role == "assistant" and msg.get("tool_calls"):
+            calls, chars, cerr = sanitize_tool_calls(msg.get("tool_calls"))
+            if cerr:
+                return None, cerr
+            total_chars += chars + (len(content) if isinstance(content, str) else 0)
+            if total_chars > MAX_TOTAL_TEXT_CHARS:
+                return None, "ข้อความรวมยาวเกินกำหนด"
+            clean.append({"role": "assistant", "content": content if isinstance(content, str) else "", "tool_calls": calls})
+            continue
         if isinstance(content, str):
             total_chars += len(content)
             if total_chars > MAX_TOTAL_TEXT_CHARS:
@@ -731,6 +816,76 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
 
         self._handle_chat(is_public_v1=(path == "/v1/chat/completions"))
 
+    def _relay_round(self, resp) -> tuple[bool, list[dict], str, str, bool]:
+        """ส่งต่อสตรีมหนึ่งรอบให้เบราว์เซอร์ (ยกเว้นชิ้น tool_calls และ [DONE])
+        คืน (ยังต่ออยู่, tool_calls, content, reasoning, leaked) — leaked = โมเดลพิมพ์ tool call เป็นข้อความ
+        ส่วนนั้นจะไม่ถูกส่งให้ผู้ใช้ และแปลงกลับเป็น tool_calls ถ้าแยกได้"""
+        calls: dict[int, dict] = {}
+        content, reasoning = [], []
+        held, leaked = "", None  # held = ท้ายข้อความที่อาจเป็นต้น "<tool_call" รอดูชิ้นถัดไปก่อนส่ง
+
+        def send(raw: bytes) -> bool:
+            try:
+                self.wfile.write(raw)
+                self.wfile.flush()
+                return True
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+                return False
+
+        while True:
+            line = resp.readline()
+            if not line:
+                break
+            text = line.strip()
+            if text.startswith(b"data:"):
+                body = text[5:].strip()
+                if body == b"[DONE]":
+                    continue
+                try:
+                    ev = json.loads(body)
+                except ValueError:
+                    ev = None
+                delta = ((ev or {}).get("choices") or [{}])[0].get("delta") or {}
+                reasoning.append(delta.get("reasoning_content") or "")
+                if delta.get("tool_calls"):
+                    for tc in delta["tool_calls"]:
+                        slot = calls.setdefault(int(tc.get("index", 0)), {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
+                        slot["id"] = tc.get("id") or slot["id"]
+                        fn = tc.get("function") or {}
+                        slot["function"]["name"] += fn.get("name") or ""
+                        slot["function"]["arguments"] += fn.get("arguments") or ""
+                    continue
+                piece = delta.get("content") or ""
+                if piece:
+                    content.append(piece)
+                    if leaked is not None:
+                        leaked, out = leaked + piece, ""
+                    else:
+                        buf = held + piece
+                        idx = tools.find_tool_markup(buf)
+                        if idx >= 0:
+                            leaked, out, held = buf[idx:], buf[:idx], ""
+                        else:
+                            keep = tools.markup_prefix_len(buf)
+                            out, held = buf[:len(buf) - keep], buf[len(buf) - keep:]
+                    if out != piece:
+                        delta["content"] = out
+                        line = b"data: " + json.dumps(ev, ensure_ascii=False).encode("utf-8") + b"\n"
+            if not send(line):
+                return False, [], "", "", False
+        if held and leaked is None:
+            chunk = {"choices": [{"index": 0, "delta": {"content": held}}]}
+            if not send(f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n".encode("utf-8")):
+                return False, [], "", "", False
+        ordered = [calls[k] for k in sorted(calls) if calls[k]["function"]["name"]]
+        full = "".join(content)
+        if leaked is not None:
+            full = full[:len(full) - len(leaked)]
+            ordered += [{"id": "", "type": "function", "function": c} for c in tools.parse_text_tool_calls(leaked)]
+        for i, c in enumerate(ordered):
+            c["id"] = c["id"] or f"call_{i}"
+        return True, ordered, full, "".join(reasoning), leaked is not None
+
     def _handle_chat(self, is_public_v1: bool = False):
         cors = is_public_v1
         if not self._allow_rate(_chat_buckets, RATE_LIMIT_MAX_CHAT):
@@ -749,10 +904,16 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
             self._send_json(400, {"error": f"invalid json: {e}"}, cors=cors)
             return
 
-        clean_messages, msg_err = sanitize_messages(req_obj.get("messages"))
+        clean_messages, msg_err = sanitize_messages(req_obj.get("messages"), allow_tools=is_public_v1)
         if msg_err:
             self._send_json(400, {"error": msg_err}, cors=cors)
             return
+        v1_tools, v1_tool_choice = None, None
+        if is_public_v1:
+            v1_tools, v1_tool_choice, t_err = sanitize_tools(req_obj.get("tools"), req_obj.get("tool_choice"))
+            if t_err:
+                self._send_json(400, {"error": {"message": t_err, "type": "invalid_request_error"}}, cors=cors)
+                return
 
         client_ip = self._client_ip()
         ticket, q_err = _queue.enqueue(client_ip)
@@ -838,6 +999,15 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
             effort = str(req_obj.get("reasoning_effort") or "").strip()
             if effort in ALLOWED_EFFORTS:
                 upstream_payload["reasoning_effort"] = effort
+            # เครื่องมือ (ค้นเว็บ/อ่านหน้าเว็บ/วันเวลา/คำนวณ) เปิดเฉพาะหน้าเว็บแบบสตรีมเมื่อผู้ใช้กดเปิด — Public API ไม่เปลี่ยนพฤติกรรม
+            tools_on = (not is_public_v1) and want_stream and req_obj.get("tools_enabled") is True
+            if v1_tools:  # Public API: ส่ง tools ของ client ต่อให้โมเดล (client รันเครื่องมือเอง)
+                upstream_payload["tools"] = v1_tools
+                if v1_tool_choice is not None:
+                    upstream_payload["tool_choice"] = v1_tool_choice
+            if tools_on:
+                upstream_payload["tools"] = tools.TOOL_SPECS
+                upstream_payload["messages"] = with_tool_note(clean_messages)
 
             body = json.dumps(upstream_payload, ensure_ascii=False).encode("utf-8")
 
@@ -875,15 +1045,60 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
                 return
 
             start_sse()
-            while True:
-                line = resp.readline()
-                if not line:
+            if not tools_on:
+                while True:
+                    line = resp.readline()
+                    if not line:
+                        break
+                    try:
+                        self.wfile.write(line)
+                        self.wfile.flush()
+                    except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+                        break
+                return
+
+            calls_used = 0
+            # +1 รอบสำรอง: รอบบังคับตอบ (tool_choice none) แล้วโมเดลยังพิมพ์ tool call เป็นข้อความ -> รันให้อีกครั้งแล้วบังคับตอบซ้ำ
+            for round_no in range(TOOL_MAX_ROUNDS + 1):
+                alive, calls, content, reasoning, leaked = self._relay_round(resp)
+                if not alive:
                     break
-                try:
-                    self.wfile.write(line)
-                    self.wfile.flush()
-                except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+                if not calls or round_no == TOOL_MAX_ROUNDS:
+                    if leaked or calls:
+                        emit_sse({"choices": [{"index": 0, "delta": {"content": TOOL_GIVE_UP_TEXT}}]})
                     break
+                upstream_payload["messages"].append({"role": "assistant", "content": content, "reasoning_content": reasoning,
+                                                     "tool_calls": calls})
+                for c in calls:
+                    name, args = c["function"]["name"], c["function"]["arguments"]
+                    calls_used += 1
+                    info = {"id": c["id"], "name": name, "arg": tools.describe_call(name, args)}
+                    if not emit_sse({"tool": {**info, "status": "running"}}):
+                        return
+                    if calls_used > TOOL_MAX_CALLS:
+                        result, summary = json.dumps({"error": "ใช้เครื่องมือครบจำนวนที่อนุญาตแล้ว ให้ตอบจากข้อมูลที่มี"}, ensure_ascii=False), "เกินจำนวนครั้งที่อนุญาต"
+                    else:
+                        result, summary = tools.run_tool(name, args)
+                    if not emit_sse({"tool": {**info, "status": "done", "summary": summary}}):
+                        return
+                    upstream_payload["messages"].append({"role": "tool", "tool_call_id": c["id"], "content": result})
+                if round_no + 2 >= TOOL_MAX_ROUNDS:
+                    # รอบถัดไปเป็นรอบสุดท้าย: คง tools ไว้ + tool_choice none + สั่งตรงๆ (แนวทาง SynaLinks#124 / powabase#39)
+                    upstream_payload["tool_choice"] = "none"
+                    upstream_payload["messages"][-1]["content"] += TOOL_FINAL_NOTE
+                conn.close()
+                conn = http.client.HTTPConnection(BASALT_HOST, BASALT_PORT, timeout=300)
+                conn.request("POST", "/v1/chat/completions", body=json.dumps(upstream_payload, ensure_ascii=False).encode("utf-8"),
+                             headers={"Content-Type": "application/json", "Accept": "text/event-stream"})
+                resp = conn.getresponse()
+                if resp.status != 200:
+                    emit_sse({"error": resp.read().decode("utf-8", errors="replace")[:500]})
+                    break
+            try:
+                self.wfile.write(b"data: [DONE]\n\n")
+                self.wfile.flush()
+            except OSError:
+                pass
         except Exception as e:
             try:
                 if not want_stream and not sse_started:
@@ -910,6 +1125,16 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
                 except Exception:
                     pass
             _queue.release(ticket)
+
+
+def with_tool_note(messages: list[dict]) -> list[dict]:
+    """เติมคำอธิบายเครื่องมือต่อท้าย System Prompt (หรือเพิ่มใหม่ถ้าไม่มี) โดยไม่แก้ list เดิม"""
+    out = [dict(m) for m in messages]
+    if out and out[0].get("role") == "system" and isinstance(out[0].get("content"), str):
+        out[0]["content"] = out[0]["content"] + "\n\n" + tools.SYSTEM_NOTE
+    else:
+        out.insert(0, {"role": "system", "content": tools.SYSTEM_NOTE})
+    return out
 
 
 def main():
