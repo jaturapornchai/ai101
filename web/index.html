@@ -1360,6 +1360,7 @@ window.basaltMotion = (() => {
     // พื้นหินเริ่มใต้ข้อความเสมอ เสาสูงอยู่ฝั่งขวาซึ่งไม่มีข้อความ
     const copy = field.hero.querySelector(".hero-copy");
     const copyBottom = copy ? copy.offsetTop + copy.offsetHeight : h * 0.5;
+    field.copyB = copyBottom; field.copyR = copy ? copy.offsetLeft + copy.offsetWidth : 0;
     const top = clamp(copyBottom + r * 2.6, h * 0.4, h - (small ? 70 : 100));
     // แถบสเปกทับขอบล่างของผืนหิน เสาช่องงานต้องอยู่เหนือแถบนี้เสมอ
     const specs = field.hero.querySelector(".hero-specs");
@@ -1437,7 +1438,12 @@ window.basaltMotion = (() => {
       const g = c.slot >= 0 ? field.glow[c.slot] || 0 : 0;
       if (c.slot >= 0) hgt += r * (1.5 + g * 1.8);
       if (!field.online) hgt *= 0.35;
-      hgt = Math.max(2, hgt * e);
+      hgt *= e;
+      if (c.x - r < field.copyR) { // จอเตี้ย: เสาใต้ข้อความค่อยๆ ชะลอก่อนถึงตัวหนังสือ ไม่ทับ
+        const cap = Math.max(2, c.y - field.copyB - r * SQUASH - 6), soft = cap * 0.6;
+        if (hgt > soft) hgt = soft + (cap - soft) * (1 - Math.exp((soft - hgt) / (cap - soft)));
+      }
+      hgt = Math.max(2, hgt);
       if (e <= 0.01) continue;
       const fade = clamp(0.62 - c.depth * 1.5, 0, 0.62) * (1 - c.u * 0.55);
       const tone = (c.n - 0.5) * 0.3;
