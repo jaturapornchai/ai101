@@ -1361,11 +1361,17 @@ window.basaltMotion = (() => {
     const copy = field.hero.querySelector(".hero-copy");
     const copyBottom = copy ? copy.offsetTop + copy.offsetHeight : h * 0.5;
     field.copyB = copyBottom; field.copyR = copy ? copy.offsetLeft + copy.offsetWidth : 0;
-    const top = clamp(copyBottom + r * 2.6, h * 0.4, h - (small ? 70 : 100));
+    let top = clamp(copyBottom + r * 2.6, h * 0.4, h - (small ? 70 : 100));
     // แถบสเปกทับขอบล่างของผืนหิน เสาช่องงานต้องอยู่เหนือแถบนี้เสมอ
     const specs = field.hero.querySelector(".hero-specs");
     const floor = specs ? Math.min(h, specs.offsetTop) : h;
     field.slotY = top + (floor - top) * (small ? 0.62 : 0.5);
+    // หน้าแรกยาวกว่าช่องที่มองเห็น (จอเตี้ย + แผงผ่าเครื่องสดเปิด): ยกแถวเสาช่องงานขึ้นมาให้เห็นโดยไม่ต้องเลื่อน
+    const box = field.hero.parentElement, seen = Math.min(box.clientHeight, bar.box.getBoundingClientRect().top - box.getBoundingClientRect().top);
+    if (seen - copyBottom > r * 2.2 && field.slotY > seen - r * 0.9) {
+      field.slotY = seen - r * 0.9;
+      top = Math.min(top, field.slotY);
+    }
     const roomRight = small ? 0 : h * 0.5;
     const cols = [];
     const nx = Math.ceil(w / dx) + 2, ny = Math.ceil((h - top) / dy) + 3;
@@ -1413,6 +1419,7 @@ window.basaltMotion = (() => {
     const src = cols.filter((c) => c.slot >= 0 && c.slot < field.busy);
     for (let i = 0; i < field.slots; i++) field.glow[i] += ((i < field.busy ? 1 : 0) - field.glow[i]) * 0.1;
     field.ripples = field.ripples.filter((p) => now - p.at < 1900);
+    const tops = []; // หน้าตัดของเสาช่องงานที่วาดแล้ว เสาแถวหน้าต้องไม่สูงจนบัง
     for (const c of cols) {
       let e = 1;
       if (!still) {
@@ -1443,7 +1450,9 @@ window.basaltMotion = (() => {
         const cap = Math.max(2, c.y - field.copyB - r * SQUASH - 6), soft = cap * 0.6;
         if (hgt > soft) hgt = soft + (cap - soft) * (1 - Math.exp((soft - hgt) / (cap - soft)));
       }
+      if (c.slot < 0) for (const s of tops) if (Math.abs(c.x - s.x) < r * 1.9) hgt = Math.min(hgt, c.y - s.top - r * 0.9);
       hgt = Math.max(2, hgt);
+      if (c.slot >= 0) tops.push({ x: c.x, top: c.y - hgt });
       if (e <= 0.01) continue;
       const fade = clamp(0.62 - c.depth * 1.5, 0, 0.62) * (1 - c.u * 0.55);
       const tone = (c.n - 0.5) * 0.3;
@@ -1554,7 +1563,9 @@ window.basaltMotion = (() => {
     bar.canvas = document.getElementById("strata");
     bar.box = document.querySelector(".composer");
     new MutationObserver(() => { readPalette(); wakeField(); wakeExperts(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    new ResizeObserver(() => { if (field.hero.style.display !== "none") { layoutField(); wakeField(); } }).observe(field.hero);
+    const heroSize = new ResizeObserver(() => { if (field.hero.style.display !== "none") { layoutField(); wakeField(); } });
+    heroSize.observe(field.hero);
+    heroSize.observe(field.hero.parentElement);
     document.addEventListener("visibilitychange", wakeField);
     calm.addEventListener("change", wakeField);
     const at = (e) => { const b = field.canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
@@ -1704,7 +1715,7 @@ window.basaltMotion = (() => {
   function setFollow(on) {
     followBottom = on;
     jumpBtn.style.bottom = (document.querySelector(".composer")?.offsetHeight || 80) + 12 + "px";
-    jumpBtn.classList.toggle("show", !on && distFromBottom() > 40);
+    jumpBtn.classList.toggle("show", !on && distFromBottom() > 40 && !!document.querySelector("#messages .msg"));
   }
   function scrollToLatest(force) {
     if (force) setFollow(true);
