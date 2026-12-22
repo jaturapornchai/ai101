@@ -790,6 +790,19 @@
     .code-wrap .copy-btn { padding-left: 8px; padding-right: 8px; font-size: 12px; }
     .code-wrap.expanded { inset: 8px; }
   }
+  @media (max-width: 380px) { .bar-actions .pill-btn, #nav-toggle { padding: 0 7px; } .brand-text h1 { font-size: 12.5px; } }
+  /* มือถือจอเตี้ย: ย่อแผงผ่าเครื่องสดกับข้อความหน้าแรก ให้เห็นเสาช่องงานครบโดยไม่ต้องเลื่อน */
+  @media (max-width: 480px) and (max-height: 820px), (max-width: 380px) and (max-height: 920px) {
+    .xray { padding: 6px 16px 8px; }
+    .xray-state { white-space: nowrap; }
+    #xray-map { height: 64px; }
+    #xray-sample { display: none; }
+    .xray-on .empty { padding-top: 14px; }
+    .xray-on .empty h2 { font-size: 21px; margin-bottom: 10px; }
+    .xray-on .starters { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px 10px; padding: 3px 18px; scrollbar-width: none; }
+    .xray-on .starter { flex-shrink: 0; }
+  }
+  @media (max-width: 480px) and (max-height: 700px) { .xray-on .empty p { display: none; } }
 </style>
 </head>
 <body>
@@ -1563,7 +1576,7 @@ window.basaltMotion = (() => {
     bar.canvas = document.getElementById("strata");
     bar.box = document.querySelector(".composer");
     new MutationObserver(() => { readPalette(); wakeField(); wakeExperts(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    const heroSize = new ResizeObserver(() => { if (field.hero.style.display !== "none") { layoutField(); wakeField(); } });
+    const heroSize = new ResizeObserver(() => { if (field.hero.style.display !== "none") { layoutField(); drawField(performance.now()); wakeField(); } }); // วาดทันที ไม่งั้นผืนเสากะพริบหายเมื่อขนาดเปลี่ยน
     heroSize.observe(field.hero);
     heroSize.observe(field.hero.parentElement);
     document.addEventListener("visibilitychange", wakeField);
