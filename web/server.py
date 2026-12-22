@@ -49,6 +49,7 @@ DATA_IMAGE_RE = re.compile(r"^data:image/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-
 RATE_LIMIT_MAX_CHAT = 12
 RATE_LIMIT_MAX_EXTRACT = 15
 RATE_LIMIT_WINDOW_S = 60.0
+XRAY_CACHE_S = 0.5
 _rate_lock = threading.Lock()
 _chat_buckets: dict[str, list[float]] = {}
 _extract_buckets: dict[str, list[float]] = {}
@@ -505,6 +506,71 @@ def fetch_all_stats() -> dict:
     }
 
 
+_xray_lock = threading.Lock()
+_xray_cache: tuple[float, dict] = (0.0, {"ok": False})
+
+
+def _num(v: object) -> int | float | None:
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def _nums(src: object, keys: tuple[str, ...]) -> dict:
+    src = src if isinstance(src, dict) else {}
+    return {k: _num(src.get(k)) for k in keys}
+
+
+def _build_xray() -> dict:
+    """ค่าสดของเครื่องสำหรับโหมดผ่าเครื่อง: คัดเฉพาะตัวเลข ไม่ส่งข้อความ/ที่อยู่/รหัสงานของผู้ใช้คนใด"""
+    with urllib.request.urlopen(f"{BASALT_URL}/metrics", timeout=2) as r:
+        m = json.loads(r.read().decode("utf-8", errors="replace"))
+    with urllib.request.urlopen(f"{BASALT_URL}/slots", timeout=2) as r:
+        raw_slots = json.loads(r.read().decode("utf-8", errors="replace"))
+    engine, live, emap = m.get("engine") or {}, m.get("live") or {}, m.get("experts_map") or {}
+    gpu = ((m.get("hardware") or {}).get("gpus") or [{}])[0]
+    slots = []
+    for s in raw_slots:
+        slots.append({
+            "busy": bool(s.get("is_processing")),
+            **_nums(s, ("tok_s", "generated", "ttft_s", "drafts_offered", "drafts_accepted")),
+            "accept_pos": [_num(v) for v in (s.get("accept_pos") or [])],
+            "hit": _nums(s.get("hit"), ("vram", "lookups_s", "ram_s")),
+        })
+    return {
+        "ok": True,
+        "engine": {
+            **_nums(engine, ("expert_slots", "expert_total", "spec", "max_context")),
+            **{k: str(engine.get(k) or "")[:80] for k in ("version", "quant", "kv")},
+        },
+        "live": {
+            "tok_s": _num(live.get("tok_s")),
+            "active": _num((live.get("slots") or {}).get("active")),
+            "total": _num((live.get("slots") or {}).get("total")),
+        },
+        "gpu": {
+            **_nums(gpu, ("util", "temp", "power", "pcie_rx_mb", "sm_clock")),
+            "parts": _nums(gpu.get("vram_parts"), ("experts",)),
+        },
+        "slots": slots,
+        "map": {
+            "total": _num(emap.get("total")),
+            **{k: [_num(v) for v in (emap.get(k) or [])] for k in ("tier", "routed", "recent")},
+        },
+    }
+
+
+def fetch_xray() -> dict:
+    """ผู้ชมหลายคนใช้ผลชุดเดียวกัน: ถาม Basalt ไม่เกิน 2 ครั้ง/วินาทีไม่ว่าเปิดดูกี่จอ"""
+    global _xray_cache
+    with _xray_lock:
+        if time.monotonic() - _xray_cache[0] >= XRAY_CACHE_S:
+            try:
+                data = _build_xray()
+            except Exception as e:
+                data = {"ok": False, "error": type(e).__name__}
+            _xray_cache = (time.monotonic(), data)
+        return _xray_cache[1]
+
+
 def sanitize_tool_calls(raw: object) -> tuple[list[dict] | None, int, str | None]:
     """ตรวจ tool_calls ใน assistant message (ประวัติที่ client ส่งกลับมา) คืน (calls, จำนวนตัวอักษร, error)"""
     if not isinstance(raw, list) or not raw or len(raw) > MAX_V1_TOOLS:
@@ -683,12 +749,25 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
         if include_csp:
             self.send_header("Content-Security-Policy", PAGE_CSP)
 
+    def _drop_unread_body(self):
+        """ปฏิเสธก่อนอ่าน body: ต้องอ่านทิ้ง (หรือปิดสายถ้าใหญ่เกิน/ความยาวผิด)
+        ไม่งั้นเศษ body ค้างในสาย keep-alive แล้วคำขอถัดไปบนสายเดียวกันได้ 400"""
+        if not getattr(self, "_body_pending", False):
+            return
+        _, err = self._read_raw_body()
+        self._body_pending = False
+        if err:
+            self.close_connection = True
+
     def _send_json(self, code: int, obj: dict, cors: bool = False):
+        self._drop_unread_body()
         data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self._send_security_headers(False, cors=cors)
+        if self.close_connection:
+            self.send_header("Connection", "close")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -700,6 +779,7 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
             return None, "invalid Content-Length"
         if length <= 0 or length > MAX_REQUEST_BYTES:
             return None, f"ขนาดไฟล์/คำขอต้องไม่เกิน {MAX_REQUEST_BYTES // (1024 * 1024)} MB"
+        self._body_pending = False
         return self.rfile.read(length), None
 
     def _check_access(self) -> bool:
@@ -707,6 +787,7 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
         if ip.startswith("::ffff:"):
             ip = ip[7:]
         if ip not in ALLOWED_CLIENTS:
+            self._body_pending, self.close_connection = False, True  # ไม่รับข้อมูลจากเครื่องที่ไม่อนุญาต ปิดสายเลย
             self._send_json(403, {"error": "forbidden"})
             return False
         return True
@@ -791,9 +872,14 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
             self._send_json(200, fetch_all_stats())
             return
 
+        if path == "/api/xray":
+            self._send_json(200, fetch_xray())
+            return
+
         self._send_json(404, {"error": "not found"})
 
     def do_POST(self):
+        self._body_pending = True
         if not self._check_access():
             return
         path = self.path.split("?", 1)[0]

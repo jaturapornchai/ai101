@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="data:,">
 <title>Basalt AI Playground — Qwen4-35B-A3B TH (แก้ภาษาไทยโดย อ.ชาญวิทย์)</title>
 <script>
   try {
@@ -215,6 +216,7 @@
   .left-foot { border-top: 1px solid var(--border); padding: 10px 12px; flex-shrink: 0; }
   .foot-links { display: none; gap: 4px; margin-top: 6px; }
   .credit-link { color: var(--accent-2); font-weight: 600; text-decoration: none; }
+  .hint-credit { display: none; }
   .credit-link:hover { text-decoration: underline; text-underline-offset: 3px; }
   /* ผลตรวจอักษรต่างภาษาหลังตอบโจทย์หมวดภาษาไทย */
   .thai-check { width: fit-content; max-width: 100%; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 8px; animation: msgIn .24s ease-out; }
@@ -659,6 +661,78 @@
     0%,100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; }
     45% { transform: scale(1.2); box-shadow: 0 0 14px 1px var(--accent); }
   }
+  /* ผ่าเครื่องสด: แผนที่ Expert + ค่าสดขณะเครื่องทำงาน */
+  .chat-pane.xray-on { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .xray { container-type: inline-size; min-width: 0; padding: 12px 24px 14px; background: var(--panel); border-bottom: 1px solid var(--border); animation: msgIn .3s var(--ease); }
+  .xray[hidden] { display: none; }
+  .xray-head { display: flex; align-items: center; gap: 4px 12px; min-height: 34px; }
+  .xray-head h2 { margin: 0; font-size: 15px; line-height: 1.4; white-space: nowrap; }
+  .xray-state { flex: 1; min-width: 0; font-size: 13px; line-height: 1.4; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .xray-body { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 4px 28px; margin-top: 4px; }
+  #xray-map { display: block; width: 100%; height: 168px; }
+  .xray-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; font-size: 12.5px; line-height: 1.5; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .xray-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .xray-legend i { width: 12px; height: 11px; flex-shrink: 0; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+  .xray-legend .in-vram { background: var(--lichen); }
+  .xray-legend .in-ram { background: var(--accent); }
+  .xray-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 16px; align-content: start; }
+  .xray-kpi .k { font-size: 12px; line-height: 1.4; color: var(--muted); white-space: nowrap; }
+  .xray-kpi .v { font-size: 21px; font-weight: 700; line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .xray-kpi .v small { font-size: 12px; font-weight: 400; color: var(--muted); }
+  .xray-kpi.main .v { color: var(--accent-2); }
+  .xray-slots { display: flex; gap: 4px; }
+  .xray-slot {
+    flex: 1; min-width: 0; height: 28px; padding: 0 6px; border: 0; border-radius: 7px; background: var(--panel-2); color: var(--muted);
+    font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; cursor: pointer;
+  }
+  .xray-slot.busy { color: var(--accent-2); }
+  .xray-slot.on { box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .xray-draft { display: flex; align-items: flex-end; gap: 6px; height: 44px; margin-top: 8px; }
+  .xray-draft .cap { width: 88px; flex-shrink: 0; font-size: 12px; line-height: 1.35; color: var(--muted); }
+  .xray-draft .pos { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; font-size: 11px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .xray-draft .pos b { width: 100%; max-width: 22px; min-height: 2px; background: var(--accent-2); border-radius: 2px 2px 0 0; transition: height .5s var(--ease); }
+  .xray-flow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 22px; font-size: 12.5px; line-height: 1.5; color: var(--muted); font-variant-numeric: tabular-nums; }
+  @container (max-width: 860px) {
+    .xray-body { grid-template-columns: minmax(0, 1fr) 344px; gap: 4px 20px; }
+  }
+  @container (max-width: 720px) {
+    .xray-body { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    #xray-map { height: 118px; }
+    .xray-kpis { grid-template-columns: repeat(6, minmax(0, auto)); justify-content: space-between; }
+    .xray-kpi .v { font-size: 18px; }
+    .xray-detail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 0 20px; }
+  }
+  @container (max-width: 560px) {
+    .xray-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: normal; gap: 4px 10px; }
+    .xray-flow, .xray-detail { display: none; }
+    .xray-state { white-space: normal; font-size: 12px; }
+  }
+  /* จอเตี้ย: เก็บที่ไว้ให้แชท */
+  @media (max-width: 1180px) and (max-height: 800px) { .xray-detail { display: none !important; } }
+
+  /* Benchmark */
+  .bench-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+  .bench-actions .btn { height: 38px; }
+  .bench-actions .btn[hidden] { display: none; }
+  .bench-status { flex: 1; min-width: 180px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .bench-status.warn { color: var(--warn); }
+  .bench-status.err { color: var(--danger); }
+  .bench-scroll { overflow-x: auto; }
+  .bench-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .bench-table th, .bench-table td { padding: 7px 6px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
+  .bench-table th { color: var(--muted); font-size: 12px; font-weight: 600; }
+  .bench-table th:first-child, .bench-table td:first-child { text-align: left; }
+  .bench-table td.tps { font-weight: 700; }
+  .bench-table tr.running td { background: var(--tag-bg); }
+  .bench-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 16px; margin: 16px 0; }
+  @media (max-width: 560px) {
+    .bench-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* ความเร็วอ่านคำถามมีในสรุปใต้ตารางแล้ว ตัดคอลัมน์นี้ให้เห็นผล DFlash-2 โดยไม่ต้องเลื่อน */
+    .bench-table th:nth-child(3), .bench-table td:nth-child(3), .bench-table th:nth-child(6), .bench-table td:nth-child(6) { display: none; }
+    .bench-table th, .bench-table td { padding-inline: 4px; }
+  }
+  .bench-note { font-size: 13px; line-height: 1.6; color: var(--muted); }
+
   @keyframes qPing { 0% { transform: scale(1); opacity: .6; } 100% { transform: scale(1.5); opacity: 0; } }
   @keyframes qTick { 0% { transform: translateY(-9px) scale(.6); opacity: 0; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
   @keyframes qMarch { to { background-position: 7px 0; } }
@@ -676,8 +750,9 @@
     aside.right-panel { position: absolute; inset: 0 0 0 auto; z-index: 25; box-shadow: var(--shadow); }
     main.hide-stats #stats-panel { transform: translateX(100%); box-shadow: none; }
     .brand-text .sub .credit-link { display: none; }
+    .hint-credit { display: inline; margin-left: 6px; }
   }
-  @media (max-width: 1000px) { #queue-pill { display: none; } }
+  @media (max-width: 1240px) { #queue-pill { display: none; } }
   @media (max-width: 820px) {
     header { gap: 8px; height: 54px; padding: 0 10px; }
     .brand { flex: 1; gap: 8px; }
@@ -707,7 +782,7 @@
     .hero-specs { margin: 0 -18px; padding: 12px 18px; }
     .spec-strip { grid-template-columns: 1fr 1fr; justify-content: normal; }
     .composer { padding: 0 10px 10px; }
-    .hint span:first-child { display: none; }
+    .hint > span:first-child { display: none; }
     .btn { padding: 0 12px; }
     .modal-backdrop { align-items: flex-end; padding: 0; }
     .modal-card { border-radius: 16px 16px 0 0; max-height: 90vh; padding: 0 16px 20px; }
@@ -737,6 +812,7 @@
       <span class="pill hw" id="power-pill">ไฟ: --</span>
     </div>
     <nav class="bar-actions" aria-label="เมนู">
+      <button class="pill-btn" id="xray-toggle" type="button" aria-pressed="false" title="ดูข้างในเครื่องขณะ AI ทำงาน">ผ่าเครื่องสด</button>
       <button class="pill-btn" id="api-toggle" type="button">Public API</button>
       <button class="pill-btn" id="about-toggle" type="button">เบื้องหลัง</button>
       <button class="pill-btn active" id="stats-toggle" type="button">สถิติ</button>
@@ -862,6 +938,7 @@
       <div class="left-foot">
         <button class="btn-secondary" id="clear-btn" type="button">ล้างแชททั้งหมด</button>
         <div class="foot-links">
+          <button class="pill-btn" type="button" data-open="xray">ผ่าเครื่องสด</button>
           <button class="pill-btn" type="button" data-open="api">Public API</button>
           <button class="pill-btn" type="button" data-open="about">เบื้องหลัง</button>
         </div>
@@ -869,6 +946,39 @@
     </aside>
 
     <section class="chat-pane" id="drop-zone">
+      <section class="xray" id="xray" aria-label="ผ่าเครื่องสด" hidden>
+        <div class="xray-head">
+          <h2>ผ่าเครื่องสด</h2>
+          <span class="xray-state" id="xray-state">กำลังอ่านค่าจากเครื่อง...</span>
+          <button type="button" class="pill-btn" data-open="bench">Benchmark</button>
+          <button type="button" class="modal-close" id="xray-close" aria-label="ปิดโหมดผ่าเครื่องสด">×</button>
+        </div>
+        <div class="xray-body">
+          <div>
+            <canvas id="xray-map" role="img" aria-label="แผนที่ Expert ของโมเดล แยกสีตามที่ที่ถูกเรียก VRAM หรือ RAM"></canvas>
+            <div class="xray-legend">
+              <span><i class="in-vram"></i>เรียกจาก VRAM</span>
+              <span><i class="in-ram"></i>เกิน 1 ใน 4 ต้องไปเอาจาก RAM</span>
+              <span id="xray-sample">--</span>
+            </div>
+          </div>
+          <div>
+            <div class="xray-kpis">
+              <div class="xray-kpi main" title="ความเร็วรวมของทุกงานที่เครื่องทำอยู่ตอนนี้"><div class="k">ทั้งเครื่อง</div><div class="v"><span id="xk-tps">--</span> <small>tok/s</small></div></div>
+              <div class="xray-kpi" title="เวลาตั้งแต่ Basalt รับงานจนได้โทเคนแรก ของช่องที่เลือก"><div class="k">TTFT</div><div class="v"><span id="xk-ttft">--</span> <small>ms</small></div></div>
+              <div class="xray-kpi" title="สัดส่วนการเรียก Expert ที่ได้จาก VRAM ของช่องที่เลือก"><div class="k">Expert จาก VRAM</div><div class="v"><span id="xk-hit">--</span> <small>%</small></div></div>
+              <div class="xray-kpi" title="โทเคนที่ DFlash-2 เดาไว้แล้วโมเดลหลักยอมรับ ของช่องที่เลือก"><div class="k">DFlash-2 เดาถูก</div><div class="v"><span id="xk-draft">--</span> <small>%</small></div></div>
+              <div class="xray-kpi" title="กำลังไฟของการ์ดจอ ไม่รวมซีพียูและส่วนอื่น"><div class="k">ไฟการ์ดจอ</div><div class="v"><span id="xk-watt">--</span> <small>W</small></div></div>
+              <div class="xray-kpi" title="ไฟการ์ดจอเฉลี่ย ÷ ความเร็วรวมเฉลี่ย ใน 8 วินาทีล่าสุดที่เครื่องทำงาน"><div class="k">พลังงาน</div><div class="v"><span id="xk-joule">--</span> <small>J/โทเคน</small></div></div>
+            </div>
+            <div class="xray-detail">
+              <div class="xray-draft" id="xray-draft"></div>
+              <div class="xray-slots" id="xray-slots" style="margin-top:8px"></div>
+            </div>
+          </div>
+          <div class="xray-flow" id="xray-flow">--</div>
+        </div>
+      </section>
       <button type="button" class="jump-latest" id="jump-latest">↓ ไปข้อความล่าสุด</button>
       <div id="messages">
         <div class="empty" id="empty-state">
@@ -913,7 +1023,7 @@
         </div>
         <div class="hint">
           <span>Enter = ส่ง · Shift+Enter = ขึ้นบรรทัดใหม่ · รองรับรูปภาพ &amp; PDF/DOCX/XLSX/CSV/Code</span>
-          <span id="model-badge">Model: --</span>
+          <span><span id="model-badge">Model: --</span> <a class="credit-link hint-credit" href="https://huggingface.co/centillex/Qwen4-35B-A3B-TH-NVFP4" target="_blank" rel="noopener noreferrer">ไทยโดย อ.ชาญวิทย์</a></span>
         </div>
       </div>
     </section>
@@ -1055,6 +1165,36 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="bench-modal" role="dialog" aria-modal="true" aria-labelledby="bench-title">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="bench-title">Benchmark เครื่องนี้</h2>
+      <button type="button" class="modal-close" id="close-bench" aria-label="ปิด">×</button>
+    </div>
+    <div class="bench-note">รันโจทย์ชุดเดิม 4 ข้อทีละข้อ โดยอุ่นเครื่องก่อน 1 รอบที่ไม่นับผล ความเร็วทุกช่องเป็นค่าที่ Basalt จับเวลาเอง ส่วน TTFT จับที่เบราว์เซอร์ของคุณ จึงรวมเวลาอินเทอร์เน็ตด้วย</div>
+    <div class="bench-actions">
+      <button type="button" class="btn btn-send" id="bench-run">เริ่มทดสอบ</button>
+      <button type="button" class="btn btn-stop" id="bench-stop" style="display:none">หยุด</button>
+      <button type="button" class="btn btn-attach" id="bench-copy" hidden>คัดลอกผล</button>
+      <button type="button" class="btn btn-attach" id="bench-prompts">คัดลอกชุดโจทย์</button>
+      <span class="bench-status" id="bench-status" role="status"></span>
+    </div>
+    <div class="bench-scroll">
+      <table class="bench-table">
+        <thead><tr><th>โจทย์</th><th>สร้างคำตอบ</th><th>อ่านคำถาม</th><th>TTFT</th><th>DFlash-2 เดาถูก</th><th>โทเคนที่สร้าง</th></tr></thead>
+        <tbody id="bench-body"></tbody>
+      </table>
+    </div>
+    <div class="bench-sum">
+      <div class="xray-kpi main"><div class="k">ความเร็วเฉลี่ย</div><div class="v"><span id="bs-tps">--</span> <small>tok/s</small></div></div>
+      <div class="xray-kpi"><div class="k">อ่านข้อความยาว</div><div class="v"><span id="bs-pp">--</span> <small>tok/s</small></div></div>
+      <div class="xray-kpi"><div class="k">ไฟการ์ดจอเฉลี่ย</div><div class="v"><span id="bs-watt">--</span> <small>W</small></div></div>
+      <div class="xray-kpi"><div class="k">พลังงาน</div><div class="v"><span id="bs-joule">--</span> <small>J/โทเคน</small></div></div>
+    </div>
+    <div class="bench-note" id="bench-setup" style="white-space:pre-line">--</div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="api-modal" role="dialog" aria-modal="true" aria-labelledby="api-title">
   <div class="modal-card">
     <div class="modal-head">
@@ -1174,7 +1314,7 @@ window.basaltMotion = (() => {
   function readPalette() {
     const st = getComputedStyle(document.documentElement);
     const get = (n) => hex(st.getPropertyValue(n).trim());
-    pal = { bg: get("--bg"), top: get("--rock-top"), left: get("--rock-left"), front: get("--rock-front"), right: get("--rock-right"), lichen: get("--lichen") };
+    pal = { bg: get("--bg"), top: get("--rock-top"), left: get("--rock-left"), front: get("--rock-front"), right: get("--rock-right"), lichen: get("--lichen"), sea: get("--accent") };
   }
 
   // วาดเสาหกเหลี่ยมหนึ่งต้น: ผิวข้าง 3 ด้าน + หน้าตัดบน
@@ -1354,13 +1494,60 @@ window.basaltMotion = (() => {
     bar.raf = requestAnimationFrame(tickBar);
   }
 
+  // ---------- แผนที่ Expert (โหมดผ่าเครื่องสด) ----------
+  // หนึ่งเสา = กลุ่ม Expert (ราว 18 ตัว) เรียงตามชั้น; สี = tier: ที่ที่ช้าสุดซึ่งให้บริการเกิน 1 ใน 4 ของการเรียก (นิยามตาม console ของ Basalt)
+  // สูง = recent, สว่าง = routed เทียบกับเสาอื่น; เป็นค่าจริงรอบล่าสุด ระหว่างรอบแค่ไล่ค่าให้ลื่น
+  const expert = { canvas: null, cells: [], w: 0, h: 0, r: 0, peak: 1000, raf: 0, last: 0 };
+
+  function layoutExperts(n) {
+    const { w, h } = fit(expert.canvas);
+    expert.w = w; expert.h = h;
+    let best = { r: 0 };
+    for (let rows = 4; rows <= n; rows++) {
+      if (n % rows) continue;
+      const cols = n / rows;
+      const r = Math.min((w - 4) / (1.5 * (cols - 1) + 2), h / ((rows + 1) * 1.732 * SQUASH + 2.7));
+      if (r > best.r) best = { r, rows, cols };
+    }
+    const { r, rows, cols } = best, dx = (w - 4 - 2 * r) / Math.max(1, cols - 1), dy = r * 1.732 * SQUASH;
+    const old = expert.cells;
+    expert.r = r;
+    expert.cells = Array.from({ length: n }, (_, i) => {
+      const c = Math.floor(i / rows), k = i % rows, was = old[i];
+      return { i, x: 2 + r + c * dx, y: h - 2 - (rows - k) * dy + (c % 2 ? dy / 2 : 0), hgt: was ? was.hgt : 0, lit: was ? was.lit : 0, tier: was ? was.tier : 0, to: was ? was.to : [0, 0, 0] };
+    });
+    expert.order = [...expert.cells].sort((a, b) => a.y - b.y);
+  }
+
+  function drawExperts(now) {
+    expert.raf = 0;
+    if (document.hidden || !expert.canvas.offsetParent) return;
+    if (now - expert.last < FRAME_MS) { expert.raf = requestAnimationFrame(drawExperts); return; }
+    expert.last = now;
+    const ctx = expert.canvas.getContext("2d"), r = expert.r, ease = calm.matches ? 1 : 0.14;
+    let moving = 0;
+    ctx.clearRect(0, 0, expert.w, expert.h);
+    for (const c of expert.order) {
+      const [hgt, lit, tier] = c.to;
+      c.hgt += (hgt - c.hgt) * ease; c.lit += (lit - c.lit) * ease; c.tier += (tier - c.tier) * ease;
+      moving = Math.max(moving, Math.abs(hgt - c.hgt), Math.abs(lit - c.lit), Math.abs(tier - c.tier));
+      const hue = mix(pal.lichen, pal.sea, c.tier), glow = 0.3 + 0.7 * c.lit;
+      const side = (v) => css(mix(v, hue, 0.12 + 0.2 * c.lit));
+      prism(ctx, c.x, c.y, r - 0.4, 2 + c.hgt * r * 2.6, { left: side(pal.left), front: side(pal.front), right: side(pal.right), top: css(mix(pal.top, hue, glow)) });
+    }
+    if (moving > 0.004) expert.raf = requestAnimationFrame(drawExperts);
+  }
+  const wakeExperts = () => { if (!expert.raf && expert.cells.length) expert.raf = requestAnimationFrame(drawExperts); };
+
   function init() {
     readPalette();
+    expert.canvas = document.getElementById("xray-map");
+    new ResizeObserver(() => { if (expert.cells.length && expert.canvas.offsetParent) { layoutExperts(expert.cells.length); wakeExperts(); } }).observe(expert.canvas);
     field.canvas = document.getElementById("hero-canvas");
     field.hero = document.getElementById("empty-state");
     bar.canvas = document.getElementById("strata");
     bar.box = document.querySelector(".composer");
-    new MutationObserver(() => { readPalette(); wakeField(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    new MutationObserver(() => { readPalette(); wakeField(); wakeExperts(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     new ResizeObserver(() => { if (field.hero.style.display !== "none") { layoutField(); wakeField(); } }).observe(field.hero);
     document.addEventListener("visibilitychange", wakeField);
     calm.addEventListener("change", wakeField);
@@ -1387,6 +1574,16 @@ window.basaltMotion = (() => {
       bar.live = on;
       document.querySelector(".app").classList.toggle("is-live", on);
       if (on) { bar.data = []; bar.bucket = 0; bar.at = performance.now(); if (!bar.raf) bar.raf = requestAnimationFrame(tickBar); }
+    },
+    // m = map จาก /api/xray; ความสูงเทียบกับกลุ่มที่ถูกใช้มากสุดที่เคยเห็นตั้งแต่เปิดหน้า เครื่องหยุดแล้วเสาจึงค่อยๆ ลดลงจริง
+    experts(m) {
+      if (!m.tier.length) return;
+      if (m.tier.length !== expert.cells.length || expert.canvas.getBoundingClientRect().width !== expert.w) layoutExperts(m.tier.length);
+      const pick = (list, q) => [...list].sort((a, b) => a - b)[Math.floor((list.length - 1) * q)];
+      const low = pick(m.routed, 0.3), high = Math.max(pick(m.routed, 0.97), low + 1);
+      expert.peak = Math.max(expert.peak, pick(m.recent, 0.97));
+      for (const c of expert.cells) c.to = [clamp((m.recent[c.i] || 0) / expert.peak, 0, 1.15), clamp(((m.routed[c.i] || 0) - low) / (high - low), 0, 1), m.tier[c.i] === 0 ? 0 : 1];
+      wakeExperts();
     },
     // d = ข้อมูลจาก /api/stats, null = ติดต่อเครื่องไม่ได้
     stats(d) {
@@ -1702,7 +1899,7 @@ window.basaltMotion = (() => {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      closeAbout(); closeApi(); setNav(false);
+      closeAbout(); closeApi(); closeBench(); setNav(false);
       document.querySelectorAll(".code-wrap.expanded").forEach((w) => {
         w.classList.remove("expanded");
         const eb = w.querySelector(".expand-btn");
@@ -1749,7 +1946,7 @@ window.basaltMotion = (() => {
   el("drawer-backdrop").addEventListener("click", () => { setNav(false); setStats(false); });
   document.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => {
     setNav(false);
-    (b.dataset.open === "api" ? openApi : openAbout)();
+    ({ api: openApi, about: openAbout, xray: () => setXray(true), bench: openBench })[b.dataset.open]();
   }));
   document.querySelectorAll("[data-start]").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.start === "random") el("random-preset-btn").click();
@@ -2295,7 +2492,7 @@ window.basaltMotion = (() => {
     if (ui.rAutoOpened && !ui.rUserToggled) ui.rDet.open = false;
   }
 
-  function setMetrics(bar, { tps, ttftMs, tokens, genS, elapsedS, queueWaitS, finishReason, error }) {
+  function setMetrics(bar, { tps, ttftMs, tokens, genS, elapsedS, queueWaitS, finishReason, draftPct, error }) {
     bar.innerHTML = "";
     if (error) {
       const chip = document.createElement("span");
@@ -2311,6 +2508,7 @@ window.basaltMotion = (() => {
       { label: "เวลาสร้าง", val: genS != null ? genS.toFixed(2) + " s" : "--", cls: "" },
       { label: "เวลารวม", val: elapsedS != null ? elapsedS.toFixed(2) + " s" : "--", cls: "" },
     ];
+    if (draftPct != null) items.push({ label: "DFlash-2 เดาถูก", val: draftPct.toFixed(1) + "%", cls: "" });
     if (queueWaitS != null && queueWaitS >= 0.3) {
       items.push({ label: "รอคิว", val: queueWaitS.toFixed(1) + " s", cls: "" });
     }
@@ -2448,6 +2646,7 @@ window.basaltMotion = (() => {
     let fullContent = "";
     let fullReasoning = "";
     // คำตอบที่ใช้เครื่องมือมีหลายรอบ และ Basalt ส่ง timings แยกรอบ จึงต้องรวมทุกรอบ (ห้ามใช้ค่ารอบสุดท้ายแทนทั้งคำตอบ)
+    let draftN = 0, draftOk = 0;               // DFlash-2 ของคำตอบนี้: ที่เดา / ที่ถูกยอมรับ
     let doneTokens = 0, doneGenS = 0;           // รอบที่จบแล้ว: ค่าที่ Basalt วัด
     let roundChunks = 0, roundStart = null, roundLast = null; // รอบที่กำลังสตรีม: นับจากเบราว์เซอร์จนกว่า timings จะมา
     const speedNow = () => {
@@ -2532,6 +2731,8 @@ window.basaltMotion = (() => {
           if (ev.timings && ev.timings.predicted_n > 0 && ev.timings.predicted_ms > 0) {
             doneTokens += Number(ev.timings.predicted_n);
             doneGenS += Number(ev.timings.predicted_ms) / 1000;
+            draftN += Number(ev.timings.draft_n) || 0;
+            draftOk += Number(ev.timings.draft_n_accepted) || 0;
             roundChunks = 0;
             roundStart = roundLast = null;
           }
@@ -2587,7 +2788,7 @@ window.basaltMotion = (() => {
       }
 
       const finalElapsed = (performance.now() - t0) / 1000;
-      setMetrics(ui.metricsBar, { ...speedNow(), ttftMs, elapsedS: finalElapsed, queueWaitS, finishReason });
+      setMetrics(ui.metricsBar, { ...speedNow(), ttftMs, elapsedS: finalElapsed, queueWaitS, finishReason, draftPct: draftN ? (draftOk / draftN) * 100 : null });
     } catch (err) {
       if (err.name === "AbortError") {
         if (fullContent) renderFormattedContent(ui.contentBox, splitFollowUps(fullContent, true).body + "\n\n[หยุดการสร้างข้อความแล้ว]", true);
@@ -2903,6 +3104,7 @@ window.basaltMotion = (() => {
     try {
       const r = await fetch("/api/stats", { cache: "no-store" });
       const data = await r.json();
+      state.lastStats = data;
       const h = data.host || {};
       const b = data.basalt || {};
       const g = data.gpu || {};
@@ -3088,7 +3290,307 @@ window.basaltMotion = (() => {
     state.statsTimer = setInterval(pollStats, state.streaming ? 1000 : 2000);
   }
 
+  // ---------- ผ่าเครื่องสด ----------
+  // ทุกค่ามาจาก /api/xray (Basalt วัดเอง) ช่องไหนเครื่องไม่ส่งค่ามา = "--"
+  const xray = { on: false, timer: 0, data: null, pick: -1, energy: [], busySince: 0, listeners: new Set() };
+  const xrayBox = el("xray");
+  const xrayBtn = el("xray-toggle");
+  const setText = (id, v) => { el(id).textContent = v == null || v === "" ? "--" : v; };
+  const fmtInt = (v) => (v == null ? null : Math.round(v).toLocaleString("en-US"));
+  const fmtFix = (v, d) => (v == null || !Number.isFinite(v) ? null : v.toFixed(d));
+
+  // ช่องที่ดูอยู่: ช่องที่ผู้ใช้กดเลือก ไม่งั้นเป็นช่องที่กำลังทำงานและสร้างไปได้มากที่สุด ถ้าว่างหมดใช้ช่องล่าสุดที่เคยดู
+  function xraySlot(slots) {
+    if (xray.pick >= 0 && slots[xray.pick]) return xray.pick;
+    const busy = slots.map((s, i) => [s, i]).filter(([s]) => s.busy);
+    if (busy.length) xray.auto = busy.sort((a, b) => (b[0].generated || 0) - (a[0].generated || 0))[0][1];
+    // เพิ่งเปิดหน้าตอนเครื่องว่าง: ใช้ช่องแรกที่เครื่องยังเก็บผลงานล่าสุดไว้
+    return xray.auto ?? slots.findIndex((s) => s.drafts_offered > 0);
+  }
+
+  // จูล/โทเคน = วัตต์เฉลี่ย ÷ tok/s เฉลี่ย ของตัวอย่าง 8 วินาทีล่าสุด; ข้าม 3 วินาทีแรกเพราะค่าไฟของการ์ดจอตามมาช้ากว่างานจริง
+  function xrayEnergy(d) {
+    const now = performance.now(), tps = d.live.tok_s, watt = d.gpu.power;
+    if (!d.live.active || !tps || watt == null) { xray.busySince = 0; return; }
+    if (!xray.busySince) { xray.busySince = now; xray.energy = []; }
+    if (now - xray.busySince > 3000) xray.energy.push({ now, tps, watt });
+    xray.energy = xray.energy.filter((s) => now - s.now < 8000);
+  }
+
+  function renderXray(d) {
+    if (!d || !d.ok) {
+      // ล้างค่าเก่าออก ไม่ให้เข้าใจว่าเป็นค่าสด
+      el("xray-state").textContent = "ติดต่อเครื่องไม่ได้ในขณะนี้";
+      ["xk-tps", "xk-ttft", "xk-hit", "xk-draft", "xk-watt", "xk-joule", "xray-flow"].forEach((id) => setText(id, null));
+      drawDraftBars([]);
+      return;
+    }
+    const { live, gpu, engine, slots, map } = d;
+    const at = xraySlot(slots), s = slots[at], busy = live.active > 0;
+    const joule = xray.energy.length ? xray.energy.reduce((a, x) => a + x.watt, 0) / xray.energy.reduce((a, x) => a + x.tps, 0) : null;
+    el("xray-state").textContent = busy
+      ? `กำลังทำ ${live.active} จาก ${live.total} ช่อง${s ? ` · ดูช่อง ${at + 1} อยู่` : ""}`
+      : s ? `เครื่องว่าง · ค่าที่เห็นคืองานล่าสุดของช่อง ${at + 1}` : "เครื่องว่าง ส่งคำถามแล้วดูเครื่องทำงานได้เลย";
+    setText("xk-tps", busy ? fmtFix(live.tok_s, 1) : null);
+    setText("xk-ttft", s && s.ttft_s != null ? fmtInt(s.ttft_s * 1000) : null);
+    setText("xk-hit", s && s.hit.vram != null ? fmtFix(s.hit.vram * 100, 1) : null);
+    setText("xk-draft", s && s.drafts_offered ? fmtFix((s.drafts_accepted / s.drafts_offered) * 100, 1) : null);
+    setText("xk-watt", fmtInt(gpu.power));
+    setText("xk-joule", busy ? fmtFix(joule, 2) : null);
+    setText("xray-sample", map.tier.length ? `1 เสา = Expert ราว ${Math.round(map.total / map.tier.length)} ตัว · ซ้ายไปขวา = ชั้นแรกถึงสุดท้าย · สูงและสว่าง = เรียกบ่อย` : null);
+
+    // ใช้ปุ่มเดิมทุกวินาที ไม่สร้างใหม่ ไม่งั้นกดค้างหรือโฟกัสอยู่จะหลุด
+    const slotBox = el("xray-slots");
+    if (slotBox.childElementCount !== slots.length) slotBox.replaceChildren(...slots.map((_, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.addEventListener("click", () => { xray.pick = xray.pick === i ? -1 : i; renderXray(xray.data); });
+      return b;
+    }));
+    slots.forEach((x, i) => {
+      const b = slotBox.children[i];
+      b.className = `xray-slot${x.busy ? " busy" : ""}${i === at ? " on" : ""}`;
+      b.title = i === xray.pick ? "กดซ้ำเพื่อให้เลือกช่องอัตโนมัติ" : `ดูรายละเอียดช่อง ${i + 1}`;
+      b.textContent = `ช่อง ${i + 1} · ${x.busy ? fmtFix(x.tok_s, 0) ?? "--" : "ว่าง"}`;
+    });
+    drawDraftBars(s ? s.accept_pos : []);
+    const mb = (v) => (v == null ? "--" : v >= 1000 ? `${(v / 1000).toFixed(1)} GB/s` : `${Math.round(v)} MB/s`);
+    const gb = (v) => (v == null ? "--" : `${(v / 1024 ** 3).toFixed(1)} GB`);
+    const facts = [
+      busy && s && s.busy && s.hit.lookups_s != null ? `ช่อง ${at + 1} เรียก Expert ${fmtInt(s.hit.lookups_s) ?? "--"} ครั้ง/วิ จาก RAM ${fmtInt(s.hit.ram_s) ?? "--"} ครั้ง/วิ` : null,
+      `Expert อยู่ใน VRAM ${fmtInt(engine.expert_slots) ?? "--"} จาก ${fmtInt(engine.expert_total) ?? "--"} ตัว (${gb(gpu.parts.experts)})`,
+      `PCIe เข้าการ์ดจอ ${mb(gpu.pcie_rx_mb)}`,
+      `GPU ${gpu.util ?? "--"}% ${fmtInt(gpu.sm_clock) ?? "--"} MHz ${gpu.temp ?? "--"}°C`,
+    ].filter(Boolean);
+    el("xray-flow").replaceChildren(...facts.map((t) => { const n = document.createElement("span"); n.textContent = t; return n; }));
+  }
+
+  // อัตราเดาถูกแยกตามลำดับโทเคนที่เดาล่วงหน้า (ตัวที่ 1 = ใกล้สุด)
+  function drawDraftBars(pos) {
+    const box = el("xray-draft");
+    const count = pos.length;
+    if (box.childElementCount !== count + 1) {
+      const cap = document.createElement("span");
+      cap.className = "cap";
+      cap.textContent = count ? "เดาถูก (%) ตามลำดับที่เดา" : "ยังไม่มีผลเดาของ DFlash-2";
+      box.replaceChildren(cap, ...pos.map(() => {
+        const p = document.createElement("span");
+        p.className = "pos";
+        p.append(document.createElement("em"), document.createElement("b"));
+        p.firstChild.style.fontStyle = "normal";
+        return p;
+      }));
+    }
+    pos.forEach((v, i) => {
+      const p = box.children[i + 1];
+      p.title = `โทเคนที่เดาลำดับ ${i + 1}: ถูก ${v == null ? "--" : (v * 100).toFixed(1)}%`;
+      p.firstChild.textContent = v == null ? "--" : Math.round(v * 100);
+      p.lastChild.style.height = `${Math.round((v || 0) * 30)}px`;
+    });
+  }
+
+  async function pollXray() {
+    clearTimeout(xray.timer);
+    if (!xray.on && !xray.listeners.size) return;
+    if (!document.hidden || xray.listeners.size) {
+      try {
+        const r = await fetch("/api/xray", { cache: "no-store" });
+        xray.data = await r.json();
+      } catch { xray.data = null; }
+      const d = xray.data;
+      if (d && d.ok) {
+        xrayEnergy(d);
+        xray.listeners.forEach((fn) => fn(d));
+      }
+      if (xray.on) { renderXray(d); if (d && d.ok) basaltMotion.experts(d.map); }
+    }
+    clearTimeout(xray.timer);
+    xray.timer = setTimeout(pollXray, 1000);
+  }
+
+  function setXray(on) {
+    xray.on = on;
+    xrayBox.hidden = !on;
+    el("drop-zone").classList.toggle("xray-on", on);
+    xrayBtn.classList.toggle("active", on);
+    xrayBtn.setAttribute("aria-pressed", String(on));
+    try { localStorage.setItem("basalt_xray", on ? "1" : "0"); } catch {}
+    if (on) { if (phone.matches) setStats(false); pollXray(); }
+  }
+  xrayBtn.addEventListener("click", () => setXray(!xray.on));
+  el("xray-close").addEventListener("click", () => setXray(false));
+
+  // ---------- Benchmark ----------
+  // โจทย์ข้อ 4 สร้างจากสูตรตายตัว ทุกเครื่องได้ข้อความเดียวกัน
+  const benchLedger = Array.from({ length: 150 }, (_, i) => {
+    const n = i + 1;
+    return `บิล ${String(n).padStart(3, "0")} สาขา ${1 + (n * 7) % 9} สินค้า ${["ข้าวสาร", "น้ำปลา", "สบู่", "นมกล่อง", "ปูนซีเมนต์", "สีทาบ้าน", "ปุ๋ยยูเรีย"][(n * 5) % 7]} จำนวน ${1 + (n * 13) % 47} ราคา ${25 + (n * 37) % 480} บาท`;
+  }).join("\n");
+  const BENCH = [
+    { name: "บทความไทย", max_tokens: 512, prompt: "เขียนบทความภาษาไทยเรื่องคลองแสนแสบ ตั้งแต่ขุดคลองจนถึงเรือโดยสารปัจจุบัน ความยาวอย่างน้อย 8 ย่อหน้า" },
+    { name: "เขียนโค้ด Python", max_tokens: 512, prompt: "Write a complete Python module that implements an LRU cache with TTL support, thread safety, statistics, type hints, docstrings, and a full unittest suite. Output code only." },
+    { name: "เรียงความอังกฤษ", max_tokens: 512, prompt: "Write a detailed essay of at least 900 words on how basalt columns form, from cooling lava to erosion, for a general audience." },
+    { name: "อ่านข้อความยาว", max_tokens: 160, prompt: `${benchLedger}\n\nจากบิลทั้งหมดข้างบน สรุปเป็นข้อสั้นๆ 5 ข้อว่ามีสินค้าอะไรบ้าง และสาขาไหนซื้อบ่อย` },
+  ];
+  const BENCH_FIXED = { temperature: 0, reasoning_effort: "none" };
+  const bench = { abort: null, rows: [], result: null };
+  const benchModal = el("bench-modal");
+  const openBench = () => { benchModal.classList.add("open"); renderBench(); };
+  const closeBench = () => benchModal.classList.remove("open");
+  el("close-bench").addEventListener("click", closeBench);
+  benchModal.addEventListener("click", (e) => { if (e.target === benchModal) closeBench(); });
+
+  const benchSay = (text, cls = "") => { el("bench-status").textContent = text; el("bench-status").className = `bench-status ${cls}`; };
+
+  async function benchOne(item, signal, prefix = "") {
+    const t0 = performance.now();
+    let start = t0, ttft = null, timings = null, buf = "";
+    const resp = await fetch("/api/chat", {
+      method: "POST", signal, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "user", content: prefix + item.prompt }], max_tokens: item.max_tokens, ...BENCH_FIXED, stream: true, tools_enabled: false }),
+    });
+    if (!resp.ok) {
+      const body = await resp.json().catch(() => ({}));
+      throw new Error(typeof body.error === "string" ? body.error : `HTTP ${resp.status}`);
+    }
+    const reader = resp.body.getReader(), dec = new TextDecoder("utf-8");
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split("\n");
+      buf = lines.pop() || "";
+      for (const line of lines) {
+        if (!line.startsWith("data:") || line.includes("[DONE]")) continue;
+        let ev;
+        try { ev = JSON.parse(line.slice(5)); } catch { continue; }
+        if (ev.error) throw new Error(typeof ev.error === "string" ? ev.error : "เครื่องตอบกลับว่าผิดพลาด");
+        if (ev.queue) { start = performance.now(); if (ev.queue.position > 0) benchSay(`รอคิวลำดับ ${ev.queue.position}`); continue; }
+        if (ttft === null && ev.choices?.[0]?.delta?.content) ttft = performance.now() - start;
+        if (ev.timings) timings = ev.timings;
+      }
+    }
+    if (!timings || !(timings.predicted_ms > 0)) throw new Error("เครื่องไม่ได้ส่งผลจับเวลากลับมา");
+    return { ttft, ...timings };
+  }
+
+  async function runBench() {
+    if (bench.abort) return;
+    if (state.streaming) { benchSay("รอให้คำตอบในแชทจบก่อน แล้วกดใหม่", "warn"); return; }
+    const ctl = (bench.abort = new AbortController());
+    const samples = [];
+    const listen = (d) => samples.push({ at: performance.now(), watt: d.gpu.power, active: d.live.active || 0, engine: d.engine });
+    bench.rows = [];
+    bench.result = null;
+    xray.listeners.add(listen);
+    pollXray();
+    renderBench();
+    try {
+      benchSay("กำลังอุ่นเครื่อง (ไม่นับผล)");
+      await benchOne({ prompt: "นับ 1 ถึง 100 เป็นภาษาไทย ทีละบรรทัด", max_tokens: 256 }, ctl.signal);
+      const from = performance.now();
+      for (const [i, item] of BENCH.entries()) {
+        benchSay(`กำลังรันข้อ ${i + 1} จาก ${BENCH.length}`);
+        bench.running = i;
+        renderBench();
+        // ข้อความยาวต้องอ่านใหม่จริงทุกครั้ง จึงใส่รหัสรอบไว้หน้าโจทย์ กันเครื่องใช้ผลอ่านที่จำไว้จากรอบก่อน
+        const prefix = i === BENCH.length - 1 ? `[รอบ ${Date.now().toString(36)}]\n` : "";
+        bench.rows.push(await benchOne(item, ctl.signal, prefix));
+      }
+      const to = performance.now();
+      const used = samples.filter((s) => s.at >= from && s.at <= to);
+      const watts = used.map((s) => s.watt).filter((w) => w != null);
+      const sum = (k) => bench.rows.reduce((a, r) => a + r[k], 0);
+      const watt = watts.length ? watts.reduce((a, b) => a + b, 0) / watts.length : null;
+      const long = bench.rows[bench.rows.length - 1], shared = used.some((s) => s.active > 1);
+      bench.result = {
+        when: new Date(), tps: sum("predicted_n") / (sum("predicted_ms") / 1000), pp: long.prompt_n / (long.prompt_ms / 1000), ppTokens: long.prompt_n,
+        // มีงานคนอื่นปน = แยกไฟของงานนี้ออกมาไม่ได้ จึงไม่คิดจูล/โทเคน
+        watt, joule: watt != null && !shared ? (watt * (to - from)) / 1000 / sum("predicted_n") : null,
+        tokens: sum("predicted_n"), seconds: (to - from) / 1000, shared, engine: used.at(-1)?.engine || null,
+      };
+      if (bench.result.shared) benchSay("ระหว่างทดสอบมีคนอื่นใช้เครื่องอยู่ด้วย ผลรอบนี้จึงช้ากว่าปกติ ลองใหม่ตอนเครื่องว่าง", "warn");
+      else benchSay(`เสร็จแล้ว ใช้เวลา ${bench.result.seconds.toFixed(1)} วินาที`);
+    } catch (err) {
+      if (err.name === "AbortError") benchSay("หยุดแล้ว ผลที่ยังไม่ครบไม่ถูกนำมาสรุป", "warn");
+      else benchSay(err.message, "err");
+    } finally {
+      bench.abort = null;
+      bench.running = -1;
+      xray.listeners.delete(listen);
+      renderBench();
+      pollStats();
+    }
+  }
+
+  const draftPct = (r) => (r.draft_n ? (r.draft_n_accepted / r.draft_n) * 100 : null);
+  function renderBench() {
+    el("bench-body").replaceChildren(...BENCH.map((item, i) => {
+      const r = bench.rows[i], tr = document.createElement("tr");
+      if (bench.abort && bench.running === i) tr.className = "running";
+      const cells = [
+        item.name,
+        r ? `${fmtFix(r.predicted_n / (r.predicted_ms / 1000), 1)} tok/s` : "--",
+        // โจทย์สั้นมีไม่กี่สิบโทเคน ความเร็วอ่านไม่มีความหมาย จึงแสดงเฉพาะข้อความยาว
+        i === BENCH.length - 1 ? (r ? `${fmtInt(r.prompt_n / (r.prompt_ms / 1000))} tok/s` : "--") : "",
+        r && r.ttft != null ? `${fmtInt(r.ttft)} ms` : "--",
+        r ? `${fmtFix(draftPct(r), 1) ?? "--"}%` : "--",
+        r ? fmtInt(r.predicted_n) : "--",
+      ];
+      cells.forEach((text, c) => { const td = document.createElement("td"); td.textContent = text; if (c === 1) td.className = "tps"; tr.append(td); });
+      return tr;
+    }));
+    const res = bench.result;
+    setText("bs-tps", res && fmtFix(res.tps, 1));
+    setText("bs-pp", res && fmtInt(res.pp));
+    setText("bs-watt", res && fmtInt(res.watt));
+    setText("bs-joule", res && fmtFix(res.joule, 2));
+    el("bench-run").hidden = !!bench.abort;
+    el("bench-run").textContent = res ? "ทดสอบอีกรอบ" : "เริ่มทดสอบ";
+    el("bench-stop").style.display = bench.abort ? "inline-flex" : "none";
+    el("bench-copy").hidden = !res;
+    el("bench-setup").textContent = benchSetup();
+  }
+
+  // การตั้งค่าที่ใช้จริงขณะรัน อ่านจากเครื่องทั้งหมด
+  function benchSetup() {
+    const st = state.lastStats || {}, h = st.host || {}, lim = st.limits || {}, b = st.basalt || {};
+    const e = (bench.result && bench.result.engine) || (xray.data && xray.data.engine) || b.engine || {};
+    return [
+      `โมเดล ${b.model_id || "--"} · quant ${e.quant || "--"} · KV ${e.kv || "--"}${e.max_context ? ` · context ${e.max_context}` : ""}`,
+      `Basalt ${e.version || "--"} · DFlash-2 เดาล่วงหน้าสูงสุด ${e.spec ?? "--"} โทเคน${e.expert_slots != null && e.expert_total != null ? ` · Expert ใน VRAM ${fmtInt(e.expert_slots)}/${fmtInt(e.expert_total)}` : ""}`,
+      `${h.gpu_name || "--"}${h.gpu_vram_gb != null ? ` ${h.gpu_vram_gb} GB` : ""} · driver ${h.gpu_driver || "--"} · ${h.cpu || "--"} · RAM ${h.ram_total_gb ?? "--"} GB`,
+      `temperature ${BENCH_FIXED.temperature} · ปิดการคิด · presence_penalty ${lim.presence_penalty ?? "--"} · รันทีละงาน · พลังงานคิดเฉพาะการ์ดจอ รวมช่วงอ่านคำถาม`,
+    ].join("\n");
+  }
+  function benchText() {
+    const r = bench.result;
+    return [
+      `Basalt Benchmark · ${r.when.toLocaleString("th-TH")} · https://ai101.bcsmethai.com`,
+      ...(r.shared ? ["หมายเหตุ: มีงานของคนอื่นรันพร้อมกัน ผลจึงช้ากว่าปกติ"] : []),
+      ...BENCH.map((item, i) => {
+        const x = bench.rows[i];
+        return `${i + 1}. ${item.name}: ${fmtFix(x.predicted_n / (x.predicted_ms / 1000), 1)} tok/s (${x.predicted_n} โทเคน, DFlash-2 เดาถูก ${fmtFix(draftPct(x), 1) ?? "--"}%, TTFT ${fmtInt(x.ttft) ?? "--"} ms)`;
+      }),
+      `เฉลี่ย ${fmtFix(r.tps, 1)} tok/s · อ่านข้อความยาว ${fmtInt(r.pp)} tok/s (${fmtInt(r.ppTokens)} โทเคน) · การ์ดจอ ${fmtInt(r.watt) ?? "--"} W · ${fmtFix(r.joule, 2) ?? "--"} J/โทเคน`,
+      benchSetup(),
+    ].join("\n");
+  }
+  const copyWith = (id, make) => el(id).addEventListener("click", async (e) => {
+    const btn = e.currentTarget, old = btn.textContent;
+    try { await navigator.clipboard.writeText(make()); btn.textContent = "คัดลอกแล้ว"; } catch { btn.textContent = "คัดลอกไม่ได้"; }
+    setTimeout(() => (btn.textContent = old), 1200);
+  });
+  copyWith("bench-copy", benchText);
+  copyWith("bench-prompts", () => JSON.stringify(BENCH.map(({ name, prompt, max_tokens }) => ({ name, max_tokens, ...BENCH_FIXED, messages: [{ role: "user", content: prompt }] })), null, 2));
+  el("bench-run").addEventListener("click", runBench);
+  el("bench-stop").addEventListener("click", () => bench.abort?.abort());
+
   basaltMotion.init();
+  // เปิดมาเห็นเลย ยกเว้นคนที่เคยกดปิดไว้เอง
+  let xrayClosed = false;
+  try { xrayClosed = localStorage.getItem("basalt_xray") === "0"; } catch {}
+  if (!xrayClosed) setXray(true);
   pollStats();
   restartStatsPoll();
 })();
