@@ -39,6 +39,8 @@ ALLOWED_ROLES = {"system", "user", "assistant"}
 ALLOWED_EFFORTS = {"none", "low", "high", "xhigh"}
 # Qwen4 TH ตอบวนซ้ำ/ยาวไม่จบได้ที่ temperature ต่ำ (พบบน pack IQ3_XXS) — ผู้ทำโมเดล (Centillex) แนะนำ presence_penalty 1.5 ทั้งรุ่น GGUF และ TH-NVFP4
 PRESENCE_PENALTY = 1.5
+# ลุงจืดสั่งปิด Public API 2026-12-23 (มีคนยิงต่อเนื่องจนเครื่องทำงานหนัก) เปลี่ยนเป็น True แล้วรีสตาร์ตเว็บเพื่อเปิดคืน
+PUBLIC_API_ENABLED = False
 # Public API (/v1) tool calling: ส่ง tools ของ client ต่อให้โมเดลเท่านั้น server ไม่รันเครื่องมือเอง
 MAX_V1_TOOLS = 64
 MAX_V1_TOOLS_JSON_CHARS = 60_000
@@ -815,10 +817,18 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
             buckets[ip] = hits
         return True
 
+    def _reject_public_api(self, path: str) -> bool:
+        if PUBLIC_API_ENABLED or not (path == "/v1" or path.startswith("/v1/")):
+            return False
+        self._send_json(410, {"error": {"message": "Public API ปิดให้บริการแล้ว ใช้งานผ่านหน้าเว็บได้ตามปกติ", "type": "api_disabled"}})
+        return True
+
     def do_OPTIONS(self):
         if not self._check_access():
             return
         path = self.path.split("?", 1)[0]
+        if self._reject_public_api(path):
+            return
         if path.startswith("/v1/"):
             self.send_response(204)
             self._send_security_headers(False, cors=True)
@@ -831,6 +841,8 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
         if not self._check_access():
             return
         path = self.path.split("?", 1)[0]
+        if self._reject_public_api(path):
+            return
         if path == "/v1/models":
             h = fetch_basalt_health()
             model_id = h.get("model_id") or "Qwen4-35B-A3B TH NVFP4"
@@ -883,6 +895,8 @@ class PlaygroundHandler(BaseHTTPRequestHandler):
         if not self._check_access():
             return
         path = self.path.split("?", 1)[0]
+        if self._reject_public_api(path):
+            return
 
         if path == "/api/extract":
             if not self._allow_rate(_extract_buckets, RATE_LIMIT_MAX_EXTRACT):

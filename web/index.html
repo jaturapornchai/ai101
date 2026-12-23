@@ -370,13 +370,6 @@
   .flow-arrow { color: var(--accent-2); font-weight: 800; animation: arrowRun 1.8s ease-in-out infinite; }
   .flow-arrow:nth-of-type(4) { animation-delay: .2s; } .flow-arrow:nth-of-type(6) { animation-delay: .4s; }
   .flow-arrow:nth-of-type(8) { animation-delay: .6s; } .flow-arrow:nth-of-type(10) { animation-delay: .8s; }
-  .api-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
-  .api-tab { height: 32px; padding: 0 12px; border-radius: 7px; border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; line-height: 1; cursor: pointer; }
-  .api-tab:hover { background: var(--hover-bg); }
-  .api-tab.active { background: var(--btn-bg); color: var(--btn-text); }
-  .api-code-panel { display: none; }
-  .api-code-panel.active { display: block; }
-  .api-kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
 
   /* ข้อความ */
   .msg { display: flex; flex-direction: column; gap: 7px; max-width: var(--chat-max); width: 100%; min-width: 0; margin: 0 auto; animation: msgIn .4s var(--ease); }
@@ -758,7 +751,7 @@
     .brand { flex: 1; gap: 8px; }
     .logo { width: 28px; height: 28px; }
     .brand-text h1 { font-size: 13.5px; line-height: 1.2; white-space: normal; max-width: 88px; }
-    .brand-text .sub, .status-bar, #api-toggle, #about-toggle { display: none; }
+    .brand-text .sub, .status-bar, #about-toggle { display: none; }
     .bar-actions { gap: 0; }
     .pill-btn { padding: 0 10px; height: 40px; }
     #nav-toggle { display: inline-flex; background: var(--hover-bg); }
@@ -786,7 +779,7 @@
     .btn { padding: 0 12px; }
     .modal-backdrop { align-items: flex-end; padding: 0; }
     .modal-card { border-radius: 16px 16px 0 0; max-height: 90vh; padding: 0 16px 20px; }
-    .modal-grid, .api-kv { grid-template-columns: 1fr; }
+    .modal-grid { grid-template-columns: 1fr; }
     .code-wrap .copy-btn { padding-left: 8px; padding-right: 8px; font-size: 12px; }
     .code-wrap.expanded { inset: 8px; }
   }
@@ -826,7 +819,6 @@
     </div>
     <nav class="bar-actions" aria-label="เมนู">
       <button class="pill-btn" id="xray-toggle" type="button" aria-pressed="false" title="ดูข้างในเครื่องขณะ AI ทำงาน">ผ่าเครื่องสด</button>
-      <button class="pill-btn" id="api-toggle" type="button">Public API</button>
       <button class="pill-btn" id="about-toggle" type="button">เบื้องหลัง</button>
       <button class="pill-btn active" id="stats-toggle" type="button">สถิติ</button>
       <button class="pill-btn" id="theme-toggle" type="button">โหมดมืด</button>
@@ -952,7 +944,6 @@
         <button class="btn-secondary" id="clear-btn" type="button">ล้างแชททั้งหมด</button>
         <div class="foot-links">
           <button class="pill-btn" type="button" data-open="xray">ผ่าเครื่องสด</button>
-          <button class="pill-btn" type="button" data-open="api">Public API</button>
           <button class="pill-btn" type="button" data-open="about">เบื้องหลัง</button>
         </div>
       </div>
@@ -1017,7 +1008,6 @@
             <div class="hero-credit">
               <span>น้ำหนักโมเดลภาษาไทยโดย <a class="credit-link" href="https://huggingface.co/centillex/Qwen4-35B-A3B-TH-NVFP4" target="_blank" rel="noopener noreferrer">อ.ชาญวิทย์ (Centillex · Wisp)</a></span>
               <button type="button" class="how-link" id="open-about-inline">เบื้องหลังระบบ</button>
-              <button type="button" class="how-link" id="open-api-inline">เรียกใช้ผ่าน API</button>
             </div>
           </div>
         </div>
@@ -1205,105 +1195,6 @@
       <div class="xray-kpi"><div class="k">พลังงาน</div><div class="v"><span id="bs-joule">--</span> <small>J/โทเคน</small></div></div>
     </div>
     <div class="bench-note" id="bench-setup" style="white-space:pre-line">--</div>
-  </div>
-</div>
-
-<div class="modal-backdrop" id="api-modal" role="dialog" aria-modal="true" aria-labelledby="api-title">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h2 id="api-title">Public API (OpenAI-Compatible · Sandbox)</h2>
-      <button type="button" class="modal-close" id="close-api" aria-label="ปิด">×</button>
-    </div>
-    <div class="modal-sec">
-      <div class="api-kv">
-        <div class="modal-item"><strong>Base URL</strong><span>https://ai101.bcsmethai.com/v1</span></div>
-        <div class="modal-item"><strong>Model</strong><span><span data-live="model_id">--</span></span></div>
-        <div class="modal-item"><strong>API Key</strong><span>ไม่ต้องใช้ (ใส่ <code>demo</code> ได้)</span></div>
-      </div>
-      <div class="modal-item" style="margin-bottom:8px;">
-        <strong>Endpoints &amp; ขีดจำกัด Sandbox</strong>
-        <span><code>GET /v1/models</code> · <code>POST /v1/chat/completions</code> (รองรับ <code>stream: true/false</code> และ Vision <code>data:image/*;base64</code>) · จำกัด <span data-live="rate_chat">--</span> ครั้ง/<span data-live="rate_window">--</span> วินาที/IP · ระบบคิว FIFO รอสูงสุด <span data-live="queue_max_waiting">--</span> งาน (<span data-live="queue_max_per_ip">--</span> งาน/IP) · <code>max_tokens ≤ <span data-live="max_tokens_api">--</span></code> · บล็อก image URL ภายนอก/<code>file://</code></span>
-      </div>
-    </div>
-    <div class="modal-sec" style="margin-bottom:0;">
-      <h3>ตัวอย่างการเรียกใช้งาน</h3>
-      <div class="api-tabs" id="api-tabs">
-        <button type="button" class="api-tab active" data-api-tab="curl">cURL</button>
-        <button type="button" class="api-tab" data-api-tab="python">Python (OpenAI SDK)</button>
-        <button type="button" class="api-tab" data-api-tab="js">JavaScript / Node.js</button>
-        <button type="button" class="api-tab" data-api-tab="vision">Vision (ส่งรูป)</button>
-      </div>
-      <div class="api-code-panel active" data-api-panel="curl">
-        <div class="code-wrap">
-          <div class="code-head"><span>bash</span><button type="button" class="copy-btn api-copy" data-target="code-curl">คัดลอก</button></div>
-          <pre id="code-curl">curl https://ai101.bcsmethai.com/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "<span data-live="model_id">--</span>",
-    "messages": [{"role": "user", "content": "สวัสดีครับ แนะนำตัวสั้นๆ"}],
-    "max_tokens": 256,
-    "temperature": 0.2,
-    "reasoning_effort": "low",
-    "stream": false
-  }'</pre>
-        </div>
-      </div>
-      <div class="api-code-panel" data-api-panel="python">
-        <div class="code-wrap">
-          <div class="code-head"><span>python</span><button type="button" class="copy-btn api-copy" data-target="code-py">คัดลอก</button></div>
-          <pre id="code-py">from openai import OpenAI
-
-client = OpenAI(
-    base_url="https://ai101.bcsmethai.com/v1",
-    api_key="demo",
-)
-
-resp = client.chat.completions.create(
-    model="<span data-live="model_id">--</span>",
-    messages=[{"role": "user", "content": "เขียน SQL สรุปยอดขายรายเดือน PostgreSQL"}],
-    max_tokens=512,
-    temperature=0.2,
-)
-print(resp.choices[0].message.content)</pre>
-        </div>
-      </div>
-      <div class="api-code-panel" data-api-panel="js">
-        <div class="code-wrap">
-          <div class="code-head"><span>javascript</span><button type="button" class="copy-btn api-copy" data-target="code-js">คัดลอก</button></div>
-          <pre id="code-js">const res = await fetch("https://ai101.bcsmethai.com/v1/chat/completions", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({
-    model: "<span data-live="model_id">--</span>",
-    messages: [{ role: "user", content: "คำนวณ VAT 7% จาก 10,000 บาท" }],
-    max_tokens: 256,
-    stream: false,
-  }),
-});
-const data = await res.json();
-console.log(data.choices[0].message.content);</pre>
-        </div>
-      </div>
-      <div class="api-code-panel" data-api-panel="vision">
-        <div class="code-wrap">
-          <div class="code-head"><span>json</span><button type="button" class="copy-btn api-copy" data-target="code-vision">คัดลอก</button></div>
-          <pre id="code-vision">{
-  "model": "<span data-live="model_id">--</span>",
-  "messages": [
-    {
-      "role": "user",
-      "content": [
-        { "type": "image_url", "image_url": { "url": "data:image/jpeg;base64,&lt;BASE64&gt;" } },
-        { "type": "text", "text": "ในรูปนี้มีข้อความหรือตัวเลขอะไรบ้าง" }
-      ]
-    }
-  ],
-  "max_tokens": 256,
-  "stream": false
-}</pre>
-        </div>
-      </div>
-    </div>
   </div>
 </div>
 
@@ -1830,34 +1721,6 @@ window.basaltMotion = (() => {
   el("close-about").addEventListener("click", closeAbout);
   aboutModal.addEventListener("click", (e) => { if (e.target === aboutModal) closeAbout(); });
 
-  const apiModal = el("api-modal");
-  const openApi = () => apiModal.classList.add("open");
-  const closeApi = () => apiModal.classList.remove("open");
-  el("api-toggle").addEventListener("click", openApi);
-  const inlineApi = el("open-api-inline");
-  if (inlineApi) inlineApi.addEventListener("click", openApi);
-  el("close-api").addEventListener("click", closeApi);
-  apiModal.addEventListener("click", (e) => { if (e.target === apiModal) closeApi(); });
-
-  document.querySelectorAll(".api-tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      const k = tab.dataset.apiTab;
-      document.querySelectorAll(".api-tab").forEach((t) => t.classList.toggle("active", t === tab));
-      document.querySelectorAll(".api-code-panel").forEach((p) => p.classList.toggle("active", p.dataset.apiPanel === k));
-    });
-  });
-  document.querySelectorAll(".api-copy").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const target = el(btn.dataset.target);
-      if (!target) return;
-      try {
-        await navigator.clipboard.writeText(target.textContent);
-        btn.textContent = "คัดลอกแล้ว";
-        setTimeout(() => (btn.textContent = "คัดลอก"), 1200);
-      } catch {}
-    });
-  });
-
   let lastRandomKey = "";
   const randBtn = el("random-preset-btn");
   if (randBtn) {
@@ -1929,7 +1792,7 @@ window.basaltMotion = (() => {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      closeAbout(); closeApi(); closeBench(); setNav(false);
+      closeAbout(); closeBench(); setNav(false);
       document.querySelectorAll(".code-wrap.expanded").forEach((w) => {
         w.classList.remove("expanded");
         const eb = w.querySelector(".expand-btn");
@@ -1976,7 +1839,7 @@ window.basaltMotion = (() => {
   el("drawer-backdrop").addEventListener("click", () => { setNav(false); setStats(false); });
   document.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => {
     setNav(false);
-    ({ api: openApi, about: openAbout, xray: () => setXray(true), bench: openBench })[b.dataset.open]();
+    ({ about: openAbout, xray: () => setXray(true), bench: openBench })[b.dataset.open]();
   }));
   document.querySelectorAll("[data-start]").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.start === "random") el("random-preset-btn").click();
@@ -3101,9 +2964,6 @@ window.basaltMotion = (() => {
       kv: eng.kv ? String(eng.kv).toUpperCase() : null,
       queue_max_waiting: num(q.max_waiting, ""),
       queue_max_per_ip: num(q.max_per_ip, ""),
-      rate_chat: num(lim.rate_chat_per_window, ""),
-      rate_window: num(lim.rate_window_s, ""),
-      max_tokens_api: num(lim.max_tokens_api, ""),
       extract_timeout: num(lim.extract_timeout_s, " วินาที"),
       avg_tok_s: num(sum.avg_decode_tok_s, " tok/s", 1),
       peak_tok_s: num(sum.peak_decode_tok_s, " tok/s", 1),

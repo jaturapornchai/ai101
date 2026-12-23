@@ -128,14 +128,14 @@ def main():
     ]
     # ตัวเลขในข้อความต้องเป็นค่าสดจาก /api/stats (data-live) ห้ามพิมพ์ตายตัวกลับมา
     stale_numbers = [s for s in ("238.84", "239 รอบ", "37.47 GB", "Basalt v0.10.0", "RAM 96GB", "16GB", "12 ครั้ง/นาที", "≤ 8192") if s in html]
-    live_keys = ("engine_version", "model_id", "model_size", "gpu", "ram", "kv", "queue_max_waiting", "queue_max_per_ip", "rate_chat", "max_tokens_api", "avg_tok_s")
+    live_keys = ("engine_version", "model_id", "model_size", "gpu", "ram", "kv", "queue_max_waiting", "queue_max_per_ip", "avg_tok_s")
     missing_live = [k for k in live_keys if f'data-live="{k}"' not in html]
     ok1 = (
         st == 200
         and 'data-theme="light"' in html
         and "เครื่องลุงจืด เปิดทิ้งไว้ ทดสอบได้เลย" in html
         and 'id="about-modal"' in html
-        and 'id="api-modal"' in html
+        and 'id="api-modal"' not in html
         and not missing_presets
         and not missing_hdrs
         and html.count("<aside") == 2
@@ -169,72 +169,17 @@ def main():
         f"limits={so.get('limits')}, web_slots={so.get('queue', {}).get('max_active')}, engine_slots={so.get('basalt', {}).get('live', {}).get('total_slots')}",
     )
 
-    # 3. OPTIONS /v1/chat/completions
-    st, hdrs, _ = http_json("OPTIONS", "/v1/chat/completions", timeout=10)
-    ok3 = st == 204 and hdrs.get("access-control-allow-origin") == "*"
-    record("3. OPTIONS /v1/chat/completions (CORS)", ok3, f"HTTP {st}, ACAO={hdrs.get('access-control-allow-origin')}")
-
-    # 4. GET /v1/models
-    st, hdrs, raw = http_json("GET", "/v1/models", timeout=10)
-    mo = json.loads(raw) if st == 200 else {}
-    ids = [m.get("id") for m in mo.get("data", [])]
-    ok4 = st == 200 and hdrs.get("access-control-allow-origin") == "*" and "Qwen4-35B-A3B TH NVFP4" in ids
-    record("4. GET /v1/models", ok4, f"HTTP {st}, ACAO={hdrs.get('access-control-allow-origin')}, models={ids}")
-
-    # 5. POST /v1/chat/completions (stream=False)
-    t0 = time.perf_counter()
-    st, hdrs, raw = http_json(
-        "POST",
-        "/v1/chat/completions",
-        {
-            "model": "Qwen4-35B-A3B TH NVFP4",
-            "messages": [{"role": "user", "content": "ตอบสั้นๆ: 15% ของ 200 คือเท่าไร"}],
-            "max_tokens": 128,
-            "temperature": 0.1,
-            "reasoning_effort": "low",
-            "stream": False,
-        },
-        headers={"Authorization": "Bearer demo"},
-    )
-    co = json.loads(raw) if st == 200 else {}
-    ans = (co.get("choices") or [{}])[0].get("message", {}).get("content", "")
-    ok5 = st == 200 and hdrs.get("access-control-allow-origin") == "*" and "30" in ans
-    record("5. POST /v1/chat/completions (non-stream)", ok5, f"HTTP {st}, {time.perf_counter()-t0:.2f}s, content={ans!r}")
-
-    # 6. POST /v1/chat/completions (stream=True)
-    req = urllib.request.Request(
-        BASE + "/v1/chat/completions",
-        data=json.dumps({
-            "model": "Qwen4-35B-A3B TH NVFP4",
-            "messages": [{"role": "user", "content": "ตอบสั้นๆ 1 ประโยคว่ารันอยู่บนเครื่องใคร"}],
-            "max_tokens": 128,
-            "temperature": 0.1,
-            "reasoning_effort": "low",
-            "stream": True,
-        }).encode("utf-8"),
-        headers={"Content-Type": "application/json", "Authorization": "Bearer demo"},
-        method="POST",
-    )
-    chunks, done_seen, ct = 0, False, []
-    t0 = time.perf_counter()
-    with urllib.request.urlopen(req, timeout=60) as r:
-        st6 = r.status
-        for raw_line in r:
-            line = raw_line.decode("utf-8", errors="replace").strip()
-            if not line.startswith("data:"):
-                continue
-            body = line[5:].strip()
-            if body == "[DONE]":
-                done_seen = True
-                break
-            ev = json.loads(body)
-            d = (ev.get("choices") or [{}])[0].get("delta") or {}
-            if d.get("content"):
-                ct.append(d["content"])
-            chunks += 1
-    ans6 = "".join(ct)
-    ok6 = st6 == 200 and done_seen and chunks > 0 and len(ans6) > 0
-    record("6. POST /v1/chat/completions (stream)", ok6, f"HTTP {st6}, chunks={chunks}, done={done_seen}, {time.perf_counter()-t0:.2f}s, content={ans6[:120]!r}")
+    # 3-6. Public API ปิดแล้ว (2026-12-23): ทุกเส้นทาง /v1 ต้องตอบ 410 และไม่เปิด CORS
+    v1_chat = {"messages": [{"role": "user", "content": "ทดสอบ"}], "max_tokens": 16}
+    for no, method, path, payload, label in (
+        (3, "OPTIONS", "/v1/chat/completions", None, "OPTIONS /v1/chat/completions"),
+        (4, "GET", "/v1/models", None, "GET /v1/models"),
+        (5, "POST", "/v1/chat/completions", v1_chat, "POST /v1/chat/completions (non-stream)"),
+        (6, "POST", "/v1/chat/completions", {**v1_chat, "stream": True}, "POST /v1/chat/completions (stream)"),
+    ):
+        st, hdrs, raw = http_json(method, path, payload, timeout=10)
+        off = st == 410 and "access-control-allow-origin" not in hdrs and "api_disabled" in raw
+        record(f"{no}. {label} ปิดแล้ว", off, f"HTTP {st}, ACAO={hdrs.get('access-control-allow-origin')}")
 
     # 7. Extract Image (facebook-ai101-showcase.png)
     img_bytes = open(SHOWCASE_IMG, "rb").read()
@@ -248,11 +193,11 @@ def main():
     ok7 = st == 200 and img_obj.get("ok") is True and img_obj.get("kind") == "image" and str(img_obj.get("data_url", "")).startswith("data:image/jpeg;base64,")
     record("7. POST /api/extract (PNG image)", ok7, f"HTTP {st}, {img_obj.get('width')}x{img_obj.get('height')}")
 
-    # 8. Vision Chat via /v1/chat/completions
+    # 8. Vision Chat via /api/chat
     t0 = time.perf_counter()
     st, _, raw = http_json(
         "POST",
-        "/v1/chat/completions",
+        "/api/chat",
         {
             "model": "Qwen4-35B-A3B TH NVFP4",
             "messages": [{
@@ -272,7 +217,7 @@ def main():
     vo = json.loads(raw) if st == 200 else {}
     vans = (vo.get("choices") or [{}])[0].get("message", {}).get("content", "")
     ok8 = st == 200 and ("238.84" in vans or "ai101.bcsmethai.com" in vans)
-    record("8. POST /v1/chat/completions (Vision)", ok8, f"HTTP {st}, {time.perf_counter()-t0:.2f}s, content={vans[:140]!r}")
+    record("8. POST /api/chat (Vision)", ok8, f"HTTP {st}, {time.perf_counter()-t0:.2f}s, content={vans[:140]!r}")
 
     # 9. Extract XLSX
     xlsx_bytes = make_test_xlsx()
@@ -312,7 +257,7 @@ def main():
 
     # 12. 5 Sandbox Attack Blocks
     attacks = []
-    st, _, raw = http_json("POST", "/v1/chat/completions", {"messages": [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": "http://127.0.0.1:8188/system_stats"}}, {"type": "text", "text": "x"}]}]})
+    st, _, raw = http_json("POST", "/api/chat", {"messages": [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": "http://127.0.0.1:8188/system_stats"}}, {"type": "text", "text": "x"}]}]})
     attacks.append(("ssrf_http", st))
     st, _, raw = http_json("POST", "/api/chat", {"messages": [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": "file:///C:/Windows/win.ini"}}, {"type": "text", "text": "x"}]}]})
     attacks.append(("ssrf_file", st))
@@ -321,7 +266,7 @@ def main():
     xxe_bytes = make_test_docx(xxe=True)
     st, _, raw = http_json("POST", "/api/extract", {"filename": "xxe.docx", "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "data_base64": base64.b64encode(xxe_bytes).decode("ascii")})
     attacks.append(("xxe_docx", st))
-    st, _, raw = http_json("POST", "/v1/chat/completions", {"messages": [{"role": "tool", "content": "hack"}]})
+    st, _, raw = http_json("POST", "/api/chat", {"messages": [{"role": "tool", "content": "hack"}]})
     attacks.append(("bad_role", st))
     ok12 = all(code == 400 for _, code in attacks)
     record("12. Sandbox 5 Attack Blocks", ok12, ", ".join(f"{n}={c}" for n, c in attacks))
